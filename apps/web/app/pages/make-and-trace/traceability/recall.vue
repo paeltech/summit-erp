@@ -1,8 +1,9 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const lotId = ref('IL-2610-018')
 const scope = ref('')
-const data = await $fetch('/api/traceability', { query: { q: lotId.value } })
+const data = await api('/api/traceability', { query: { q: lotId.value } })
 </script>
 
 <template>

@@ -1,14 +1,15 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('sell')
-const { data: config } = await useAsyncData('workspace-config-activities', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-activities', () => api('/api/config'))
 const { data, pending, error, refresh: refreshData } = await useAsyncData(
   'crm-activities',
-  () => $fetch('/api/crm', { query: queryParams.value }),
+  () => api('/api/crm', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -19,7 +20,7 @@ const dueAt = ref('')
 const message = ref('')
 
 async function logActivity() {
-  await $fetch('/api/crm/activities', {
+  await api('/api/crm/activities', {
     method: 'POST',
     body: { type: type.value, subject: subject.value, accountId: accountId.value || undefined, dueAt: dueAt.value || undefined },
   })
@@ -33,23 +34,22 @@ async function logActivity() {
   <div class="space-y-6">
     <DomainPageHeader title="Activities" subtitle="Calls, meetings, and tasks with overdue visibility.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          :status-options="[{ id: 'Open', label: 'Open' }, { id: 'Overdue', label: 'Overdue' }, { id: 'Done', label: 'Done' }]"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      :status-options="[{ id: 'Open', label: 'Open' }, { id: 'Overdue', label: 'Overdue' }, { id: 'Done', label: 'Done' }]"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <template v-else-if="data">
       <ChartsSummitBarChart

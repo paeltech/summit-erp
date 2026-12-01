@@ -5,7 +5,7 @@ import { enrichSeedStore } from './seed-enrichment'
 import type { ErpStore, Product, QuantityAxes, UnitLabel } from './types'
 
 /** Demo seed version — bump when fixtures change; store reset recreates from this. */
-export const SEED_VERSION = '2026-12-01-charts-v2'
+export const SEED_VERSION = '2026-12-01-fg-materials-v1'
 
 const FAC = 'fac-moshi'
 const day = (offset: number, hour = 10) => {
@@ -102,7 +102,15 @@ export function createSeedStore(): ErpStore {
       { id: 'u-maint', email: 'maintenance@summit.local', name: 'Frank Mollel', role: 'maintenance', facilityId: FAC, password: 'summit123' },
     ],
     roles: createSeedRoles(),
-    facilities: [{ id: FAC, name: 'Summit Moshi Bottling', location: 'Moshi, Tanzania' }],
+    facilities: [
+      {
+        id: FAC,
+        name: 'Summit Moshi Bottling',
+        location: 'Moshi, Tanzania',
+        legalEntityId: 'le-summit-tz',
+        legalEntityName: 'Summit Beverages Ltd',
+      },
+    ],
     config,
     products,
     unitLabels,
@@ -196,6 +204,14 @@ export function createSeedStore(): ErpStore {
       { id: 'IL-PKG-CTN-01', receiptId: 'GRN-2610-023', productId: 'm-carton-12', litres: 1500, qcStatus: 'Released', quantities: qty({ physical: 1500, eligible: 1500, available: 1100 }) },
       { id: 'IL-PKG-CORK-02', receiptId: 'GRN-2610-024', productId: 'm-cork', litres: 9980, qcStatus: 'Released', quantities: qty({ physical: 9980, eligible: 9980, available: 9000 }) },
       { id: 'IL-PKG-CTN-02', receiptId: 'GRN-2610-025', productId: 'm-carton-12', litres: 1200, qcStatus: 'Released', quantities: qty({ physical: 1200, eligible: 1200, available: 900 }) },
+      // Moshi FG↔materials demo: packaging + ingredients still on hand after bottling
+      { id: 'IL-PKG-TRA-01', receiptId: 'GRN-2610-019', productId: 'm-tra-stamp', litres: 18000, qcStatus: 'Released', quantities: qty({ physical: 18000, eligible: 18000, available: 14040 }) },
+      { id: 'IL-PKG-PET-01', receiptId: 'GRN-2610-019', productId: 'm-bottle-pet', litres: 12000, qcStatus: 'Released', quantities: qty({ physical: 12000, eligible: 12000, available: 9200 }) },
+      { id: 'IL-PKG-SCAP-01', receiptId: 'GRN-2610-020', productId: 'm-screwcap', litres: 15000, qcStatus: 'Released', quantities: qty({ physical: 15000, eligible: 15000, available: 11800 }) },
+      { id: 'IL-RAW-SUG-01', receiptId: 'GRN-2610-020', productId: 'm-sugar', litres: 2400, qcStatus: 'Released', quantities: qty({ physical: 2400, eligible: 2400, available: 1960 }) },
+      // Tank WIP lots referenced by T-04 / T-05 (bulk juice / CSD syrup already staged)
+      { id: 'IL-JUICE-01', receiptId: 'GRN-2610-017', productId: 'p-juice', litres: 1200, qcStatus: 'Released', quantities: qty({ physical: 1200, eligible: 1200, available: 0 }) },
+      { id: 'IL-CSD-01', receiptId: 'GRN-2610-020', productId: 'p-csd', litres: 420, qcStatus: 'Released', quantities: qty({ physical: 420, eligible: 420, available: 0 }) },
     ],
     tanks: [
       {
@@ -368,12 +384,12 @@ export function createSeedStore(): ErpStore {
         heldBottles: 36,
         closedAt: day(-7, 18),
         inputs: [
-          { productId: 'm-bulk-red', plannedQty: 3060, actualQty: 3050, uom: 'L' },
-          { productId: 'm-bottle-750', plannedQty: 4000, actualQty: 3960, uom: 'ea' },
-          { productId: 'm-cork', plannedQty: 4000, actualQty: 3960, uom: 'ea' },
-          { productId: 'm-label-front', plannedQty: 4000, actualQty: 3960, uom: 'ea' },
-          { productId: 'm-tra-stamp', plannedQty: 4000, actualQty: 3960, uom: 'ea' },
-          { productId: 'm-carton-12', plannedQty: 333, actualQty: 330, uom: 'ea' },
+          { productId: 'm-bulk-red', plannedQty: 3060, actualQty: 3050, uom: 'L', lotId: 'IL-2610-014' },
+          { productId: 'm-bottle-750', plannedQty: 4000, actualQty: 3960, uom: 'ea', lotId: 'IL-PKG-BTL-01' },
+          { productId: 'm-cork', plannedQty: 4000, actualQty: 3960, uom: 'ea', lotId: 'IL-PKG-CORK-01' },
+          { productId: 'm-label-front', plannedQty: 4000, actualQty: 3960, uom: 'ea', lotId: 'IL-PKG-LBL-01' },
+          { productId: 'm-tra-stamp', plannedQty: 4000, actualQty: 3960, uom: 'ea', lotId: 'IL-PKG-TRA-01' },
+          { productId: 'm-carton-12', plannedQty: 333, actualQty: 330, uom: 'ea', lotId: 'IL-PKG-CTN-01' },
         ],
         outputs: [
           { productId: 'p-red', plannedQty: 3000, actualQty: 2970, uom: 'L', finishedLotId: 'FL-2610-01' },
@@ -392,8 +408,11 @@ export function createSeedStore(): ErpStore {
         heldBottles: 0,
         closedAt: day(-5, 17),
         inputs: [
-          { productId: 'm-bottle-750', plannedQty: 2400, actualQty: 2400, uom: 'ea' },
-          { productId: 'm-cork', plannedQty: 2400, actualQty: 2400, uom: 'ea' },
+          { productId: 'm-bottle-750', plannedQty: 2400, actualQty: 2400, uom: 'ea', lotId: 'IL-PKG-BTL-02' },
+          { productId: 'm-cork', plannedQty: 2400, actualQty: 2400, uom: 'ea', lotId: 'IL-PKG-CORK-02' },
+          { productId: 'm-label-front', plannedQty: 2400, actualQty: 2400, uom: 'ea', lotId: 'IL-PKG-LBL-01' },
+          { productId: 'm-tra-stamp', plannedQty: 2400, actualQty: 2400, uom: 'ea', lotId: 'IL-PKG-TRA-01' },
+          { productId: 'm-carton-12', plannedQty: 200, actualQty: 200, uom: 'ea', lotId: 'IL-PKG-CTN-02' },
         ],
         outputs: [{ productId: 'p-white', plannedQty: 1800, actualQty: 1800, uom: 'L', finishedLotId: 'FL-2610-02' }],
       },
@@ -406,8 +425,9 @@ export function createSeedStore(): ErpStore {
         status: 'In progress',
         outputBottles: 800,
         inputs: [
-          { productId: 'm-sugar', plannedQty: 40, actualQty: 38, uom: 'kg' },
-          { productId: 'm-bottle-pet', plannedQty: 1515, actualQty: 800, uom: 'ea' },
+          { productId: 'm-sugar', plannedQty: 40, actualQty: 38, uom: 'kg', lotId: 'IL-RAW-SUG-01' },
+          { productId: 'm-bottle-pet', plannedQty: 1515, actualQty: 800, uom: 'ea', lotId: 'IL-PKG-PET-01' },
+          { productId: 'm-screwcap', plannedQty: 1515, actualQty: 800, uom: 'ea', lotId: 'IL-PKG-SCAP-01' },
         ],
         outputs: [{ productId: 'p-csd', plannedQty: 500, actualQty: 264, uom: 'L', finishedLotId: 'FL-2610-03' }],
       },

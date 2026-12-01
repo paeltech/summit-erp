@@ -7,6 +7,7 @@ import {
   type WorkspaceFamily,
   type WorkspaceRange,
 } from './filters'
+import { buildSituations } from './situations'
 
 export type ChartPoint = { label: string; value: number; color?: string }
 
@@ -28,8 +29,9 @@ function xVariance(r: GoodsReceipt) {
   return r.varianceQty ?? r.varianceLitres ?? 0
 }
 
-function shortDate(iso: string) {
-  return iso.slice(5, 10)
+/** Keep ISO day keys so the UI can format human axis labels (Oct 10 / Mon / Jan). */
+function axisDay(iso: string) {
+  return iso.slice(0, 10)
 }
 
 /** Prefer days with the most active categories (then volume), keep chronological order. */
@@ -119,7 +121,7 @@ export function procurementSpendByCategoryOverTime(
       values: dayKeys.map((d) => Math.round((byDayCat.get(d)?.get(cat) || 0) * 100) / 100),
     }))
 
-  return { categories: dayKeys.map(shortDate), series }
+  return { categories: dayKeys.map(axisDay), series }
 }
 
 /** Date-based inbound qty by category (grouped bars). */
@@ -149,7 +151,7 @@ export function inboundByCategoryOverTime(
 
   const dayKeys = densestDays(byDayCat, 8)
   return {
-    categories: dayKeys.map(shortDate),
+    categories: dayKeys.map(axisDay),
     series: wanted
       .filter((cat) => dayKeys.some((d) => (byDayCat.get(d)?.get(cat) || 0) > 0))
       .map((cat, i) => ({
@@ -209,7 +211,7 @@ export function productionOutputByProductOverTime(
   const dayKeys = [...byDayProduct.keys()].sort().slice(-8)
   const ids = [...productIds]
   return {
-    categories: dayKeys.map(shortDate),
+    categories: dayKeys.map(axisDay),
     series: ids.map((id, i) => {
       const product = store.products.find((p) => p.id === id)
       return {
@@ -246,9 +248,10 @@ export function inboundVolumeSeries(
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-8)
     .map(([label, value]) => ({
-      label: label.slice(5),
+      label: axisDay(label),
       value,
-      color: value ? paletteColor(0) : paletteColor(3),
+      // Date-axis single series → brand monochrome (UI also enforces via resolveSingleSeriesBarColors)
+      color: paletteColor(0),
     }))
 }
 
@@ -269,13 +272,33 @@ export function pipelineByStage(store: ErpStore): ChartPoint[] {
   }))
 }
 
+/**
+ * Conversion funnel with non-increasing stage counts.
+ * Caps later stages to the prior stage so prior-stage % stays ≤100% and the
+ * visual can taper (avoids Opps 233% of Qualified).
+ */
 export function crmFunnel(store: ErpStore): ChartPoint[] {
+  const leads = store.leads.length
+  const qualifiedRaw = store.leads.filter((l) =>
+    ['Qualified', 'Converted', 'Contacted'].includes(l.status),
+  ).length
+  const oppsRaw = store.opportunities.filter(
+    (o) => o.status === 'Open' || o.stage === 'Closed Won',
+  ).length
+  const ordersRaw = store.salesOrders.filter((s) => s.status !== 'Draft').length
+  const paidRaw = store.invoices.filter((i) => i.status === 'Paid').length
+
+  const qualified = Math.min(qualifiedRaw, leads)
+  const opps = Math.min(oppsRaw, qualified)
+  const orders = Math.min(ordersRaw, opps)
+  const paid = Math.min(paidRaw, orders)
+
   return [
-    { label: 'Leads', value: store.leads.length },
-    { label: 'Qualified', value: store.leads.filter((l) => ['Qualified', 'Converted', 'Contacted'].includes(l.status)).length },
-    { label: 'Opps', value: store.opportunities.filter((o) => o.status === 'Open').length },
-    { label: 'Orders', value: store.salesOrders.filter((s) => s.status !== 'Draft').length },
-    { label: 'Paid', value: store.invoices.filter((i) => i.status === 'Paid').length },
+    { label: 'Leads', value: leads, color: paletteColor(0) },
+    { label: 'Qualified', value: qualified, color: paletteColor(1) },
+    { label: 'Opps', value: opps, color: paletteColor(2) },
+    { label: 'Orders', value: orders, color: paletteColor(3) },
+    { label: 'Paid', value: paid, color: paletteColor(4) },
   ]
 }
 
@@ -359,59 +382,21 @@ export function actionTrend(store: ErpStore): ChartPoint[] {
   ]
 }
 
+/** Situation-backed priorities for overview pages (area/item + rich assist fields). */
 export function buildPriorities(store: ErpStore, filters?: DashboardFilters) {
-  const lens = filters?.lens || 'all'
-  const range = filters?.range || 'all'
-  const family = filters?.family || 'all'
-  const rows: { area: string; item: string; status: string; owner: string; href: string }[] = []
-
-  if (lens === 'all' || lens === 'make') {
-    for (const r of store.receipts.filter((x) => (x.varianceQty ?? x.varianceLitres ?? 0) !== 0 && inRange(x.postedAt, range)).slice(0, 2)) {
-      const variance = xVariance(r)
-      rows.push({
-        area: 'Receiving',
-        item: `${r.id} variance ${variance} ${r.uom || 'L'}`,
-        status: 'Needs review',
-        owner: 'Receiving',
-        href: `/make-and-trace/procurement/receipts/${r.id}`,
-      })
-    }
-    for (const ins of store.inspections.filter((i) => i.status === 'Pending').slice(0, 2)) {
-      const lot = store.incomingLots.find((l) => l.id === ins.lotId) || store.finishedLots.find((l) => l.id === ins.lotId)
-      if (lot && !matchesFamily(store, lot.productId, family)) continue
-      rows.push({
-        area: 'Quality',
-        item: `${ins.lotId} awaiting inspection`,
-        status: 'QC Hold',
-        owner: 'Quality',
-        href: `/make-and-trace/quality/inspections/${ins.id}`,
-      })
-    }
-  }
-
-  if (lens === 'all' || lens === 'sell') {
-    for (const a of store.activities.filter((x) => x.status === 'Overdue').slice(0, 2)) {
-      rows.push({
-        area: 'CRM',
-        item: a.subject,
-        status: 'Overdue',
-        owner: 'Sales',
-        href: '/sell-and-settle/crm/activities',
-      })
-    }
-  }
-
-  if (lens === 'all' || lens === 'run') {
-    for (const m of store.maintenanceWos.filter((x) => x.status !== 'Completed').slice(0, 2)) {
-      rows.push({
-        area: 'Maintenance',
-        item: m.title,
-        status: m.status,
-        owner: 'Maintenance',
-        href: '/run-and-improve/maintenance',
-      })
-    }
-  }
-
-  return rows.slice(0, 8)
+  return buildSituations(store, filters).map((s) => ({
+    area: s.area,
+    item: s.item,
+    status: s.status,
+    owner: s.owner,
+    href: s.href,
+    id: s.id,
+    severity: s.severity,
+    impact: s.impact,
+    suggestedAction: s.suggestedAction,
+    actionLabel: s.actionLabel,
+    detail: s.detail,
+    journey: s.journey,
+    title: s.title,
+  }))
 }

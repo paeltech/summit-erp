@@ -1,21 +1,27 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'procurement-overview',
-  () => $fetch('/api/procurement', { query: queryParams.value }),
+  () => api('/api/procurement', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
 const decisions = computed(() =>
   (data.value?.priorities || []).map((p) => ({
-    id: p.id || p.item,
-    title: p.item,
-    detail: 'Receiving variance needs review',
+    id: String(p.id || p.item),
+    title: String(p.title || p.item),
+    detail: String(p.detail || 'Receiving variance or approval needs review'),
     status: p.status,
     href: String(p.href),
-    actionLabel: 'Review receipt',
+    actionLabel: String(p.actionLabel || 'Review'),
+    severity: (p.severity as 'critical' | 'warning' | 'info') || 'warning',
+    impact: p.impact ? String(p.impact) : undefined,
+    suggestedAction: p.suggestedAction ? String(p.suggestedAction) : undefined,
+    area: p.area ? String(p.area) : undefined,
+    owner: p.owner ? String(p.owner) : undefined,
   })),
 )
 </script>
@@ -27,25 +33,24 @@ const decisions = computed(() =>
       subtitle="Decide where spend and inbound are drifting — then clear receiving exceptions."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="make"
+          hide-globals
+          :filters="filters"
+          :suppliers="data?.suppliers"
+          :categories="config?.procurementCategories"
+          :qc-statuses="config?.qcStatuses"
+          @update:family="setFilter('family', $event)"
+          @update:supplier-id="setFilter('supplierId', $event)"
+          @update:qc-status="setFilter('qcStatus', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/make-and-trace/procurement/requisitions/new"><UiButton size="sm">New requisition</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="make"
-      hide-globals
-      :filters="filters"
-      :suppliers="data?.suppliers"
-      :categories="config?.procurementCategories"
-      :qc-statuses="config?.qcStatuses"
-      @update:family="setFilter('family', $event)"
-      @update:supplier-id="setFilter('supplierId', $event)"
-      @update:qc-status="setFilter('qcStatus', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load procurement. {{ error.message }}
       <UiButton class="ml-3" size="sm" variant="secondary" @click="refresh()">Retry</UiButton>
@@ -69,7 +74,8 @@ const decisions = computed(() =>
           x-axis-label="Receipt date"
           y-axis-label="Spend"
           unit="M TZS"
-          mode="stacked"
+          mode="grouped"
+          :range="filters.range"
           :categories="data.spendByCategoryOverTime?.categories || []"
           :series="data.spendByCategoryOverTime?.series || []"
         />
@@ -79,6 +85,7 @@ const decisions = computed(() =>
           href="/make-and-trace/procurement/receipts"
           x-axis-label="Receipt date"
           y-axis-label="Quantity received"
+          :range="filters.range"
           :categories="data.inboundByCategoryOverTime?.categories || []"
           :series="data.inboundByCategoryOverTime?.series || []"
         />
@@ -88,6 +95,7 @@ const decisions = computed(() =>
           href="/make-and-trace/procurement/receipts"
           x-axis-label="Receipt date"
           y-axis-label="Quantity received"
+          :range="filters.range"
           :data="data.inboundChart"
         />
         <ChartsSummitBarChart

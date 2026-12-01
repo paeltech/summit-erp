@@ -52,7 +52,14 @@ export type User = {
   password: string
 }
 
-export type Facility = { id: string; name: string; location: string }
+export type Facility = {
+  id: string
+  name: string
+  location: string
+  /** Optional legal / operating entity code for multi-entity reporting (jsonb-safe). */
+  legalEntityId?: string
+  legalEntityName?: string
+}
 
 /** Configurable taxonomy option used by filters and admin configuration. */
 export type ConfigOption = {

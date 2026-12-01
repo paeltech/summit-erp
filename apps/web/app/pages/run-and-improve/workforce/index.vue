@@ -1,14 +1,15 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('run')
-const { data: config } = await useAsyncData('workspace-config-workforce', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-workforce', () => api('/api/config'))
 const { data, pending, error, refresh: refreshData } = await useAsyncData(
   'workforce-overview',
-  () => $fetch('/api/workforce', { query: queryParams.value }),
+  () => api('/api/workforce', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -50,22 +51,21 @@ const exceptionMix = computed(() => {
       subtitle="Headcount mix and attendance exceptions — resolve pending issues before browsing the roster."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="run"
+          hide-globals
+          :filters="filters"
+          :departments="config?.departments"
+          :priorities="config?.priorities"
+          :show-search="false"
+          @update:department="setFilter('department', $event)"
+          @update:priority="setFilter('priority', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
         <NuxtLink to="/run-and-improve/workforce/exceptions"><UiButton size="sm">Exceptions</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="run"
-      hide-globals
-      :filters="filters"
-      :departments="config?.departments"
-      :priorities="config?.priorities"
-      :show-search="false"
-      @update:department="setFilter('department', $event)"
-      @update:priority="setFilter('priority', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <template v-else-if="data">

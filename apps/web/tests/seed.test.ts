@@ -32,7 +32,7 @@ describe('demo seed volume', () => {
 
   it('seeds enough records for chart-ready module overviews', () => {
     const store = useStore()
-    expect(SEED_VERSION).toContain('charts')
+    expect(SEED_VERSION).toMatch(/modern-ops|charts|fg-materials/)
     expect(store.receipts.length).toBeGreaterThanOrEqual(25)
     expect(store.incomingLots.length).toBeGreaterThanOrEqual(25)
     expect(store.tanks.length).toBeGreaterThanOrEqual(4)

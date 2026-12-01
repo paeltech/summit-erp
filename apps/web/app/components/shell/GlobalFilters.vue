@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import type { WorkspaceRange } from '~/composables/useWorkspaceFilters'
+const api = useApiFetch()
 
 const { filters, setFilter } = useWorkspaceFilters('home')
-const { data: config } = await useAsyncData('global-filter-config', () => $fetch('/api/config'), {
+const { data: config } = await useAsyncData('global-filter-config', () => api('/api/config'), {
   lazy: true,
   server: false,
 })
 
 const selectClass =
-  'h-8 min-w-[7.5rem] rounded-md border border-border bg-canvas px-2 text-xs text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30'
+  'summit-select h-8 min-w-[7.5rem] rounded-md border border-border bg-shell px-2 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30'
 </script>
 
 <template>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config-inventory', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-inventory', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'inventory-overview',
-  () => $fetch('/api/inventory', { query: queryParams.value }),
+  () => api('/api/inventory', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -63,28 +64,27 @@ const qcMix = computed(() => {
   <div class="space-y-6">
     <DomainPageHeader
       title="Tanks & stock"
-      subtitle="Utilization and QC posture first — then clear CIP and hold blockers."
+      subtitle="Finished goods on hand beside the Moshi materials that produced them — tanks, FG lots, and BOM consumption."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="make"
+          hide-globals
+          :filters="filters"
+          :categories="config?.productCategories"
+          :qc-statuses="config?.qcStatuses"
+          @update:family="setFilter('family', $event)"
+          @update:supplier-id="setFilter('supplierId', $event)"
+          @update:qc-status="setFilter('qcStatus', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/make-and-trace/inventory/transfer"><UiButton variant="outline" size="sm">Transfer</UiButton></NuxtLink>
         <NuxtLink to="/make-and-trace/inventory/products"><UiButton variant="outline" size="sm">Products</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="make"
-      hide-globals
-      :filters="filters"
-      :categories="config?.productCategories"
-      :qc-statuses="config?.qcStatuses"
-      @update:family="setFilter('family', $event)"
-      @update:supplier-id="setFilter('supplierId', $event)"
-      @update:qc-status="setFilter('qcStatus', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load inventory. {{ error.message }}
@@ -129,7 +129,44 @@ const qcMix = computed(() => {
         empty-description="Tanks needing CIP and lots on hold will appear here."
       />
 
-      <DomainRecordBrowse title="Browse tanks & lots" href="/make-and-trace/inventory/products" link-label="Product labels">
+      <section class="space-y-3">
+        <div>
+          <h2 class="text-sm font-medium text-ink">Finished goods on hand</h2>
+          <p class="text-xs text-muted">SKU balances from finished lots, with materials consumed via the producing work order / BOM.</p>
+        </div>
+        <DomainDataTable
+          :columns="[
+            { key: 'sku', label: 'SKU' },
+            { key: 'product', label: 'Finished good' },
+            { key: 'lots', label: 'Lots' },
+            { key: 'available', label: 'Available' },
+            { key: 'reserved', label: 'Reserved' },
+            { key: 'materialsSummary', label: 'Produced from' },
+          ]"
+          :rows="data.finishedStock || []"
+          :row-link="(row) => String(row.href)"
+        />
+      </section>
+
+      <section class="space-y-3">
+        <div>
+          <h2 class="text-sm font-medium text-ink">Materials on hand</h2>
+          <p class="text-xs text-muted">Raw materials and packaging available at Moshi — linked to the finished SKUs that consume them.</p>
+        </div>
+        <DomainDataTable
+          :columns="[
+            { key: 'sku', label: 'SKU' },
+            { key: 'product', label: 'Material' },
+            { key: 'itemType', label: 'Type' },
+            { key: 'available', label: 'Available' },
+            { key: 'uom', label: 'UoM' },
+            { key: 'usedInFg', label: 'Used in FG' },
+          ]"
+          :rows="data.materialStock || []"
+        />
+      </section>
+
+      <DomainRecordBrowse title="Browse tanks & finished lots" href="/make-and-trace/inventory/products" link-label="Product labels">
         <div class="grid gap-4 lg:grid-cols-2">
           <DomainDataTable
             :columns="[
@@ -147,8 +184,9 @@ const qcMix = computed(() => {
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'Lot' },
-              { key: 'product', label: 'Product' },
+              { key: 'sku', label: 'SKU' },
               { key: 'available', label: 'Available' },
+              { key: 'materialsSummary', label: 'Produced from' },
               { key: 'qcStatus', label: 'QC' },
             ]"
             :rows="data.finishedLots"

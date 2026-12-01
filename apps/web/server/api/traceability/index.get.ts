@@ -81,11 +81,17 @@ export default defineEventHandler(async (event) => {
         { label: 'Product', value: insLot ? productName(insLot.productId) : '—' },
       ]
     } else if (finishedLot) {
+      const wo = store.workOrders.find((w) => w.id === finishedLot.workOrderId)
+      const materialLines = (wo?.inputs || []).map((i) => {
+        const qty = i.actualQty ?? i.plannedQty
+        return `${productName(i.productId)} ${qty} ${i.uom}${i.lotId ? ` (${i.lotId})` : ''}`
+      })
       genealogy = [
         { label: 'Finished lot', value: finishedLot.id },
         { label: 'Work order', value: finishedLot.workOrderId },
         { label: 'Product', value: productName(finishedLot.productId) },
         { label: 'Bottles', value: String(finishedLot.bottles) },
+        { label: 'Materials consumed', value: materialLines.length ? materialLines.join(' · ') : '—' },
       ]
     }
   }

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config-production', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-production', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'production-overview',
-  () => $fetch('/api/production', { query: queryParams.value }),
+  () => api('/api/production', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -39,24 +40,23 @@ const statusMix = computed(() => {
       subtitle="Output trends and open work orders that need release or shop-floor execution."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="make"
+          hide-globals
+          :filters="filters"
+          :categories="config?.productCategories"
+          :qc-statuses="config?.qcStatuses"
+          :show-search="false"
+          @update:family="setFilter('family', $event)"
+          @update:supplier-id="setFilter('supplierId', $event)"
+          @update:qc-status="setFilter('qcStatus', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/make-and-trace/production/definitions"><UiButton variant="outline" size="sm">Definitions</UiButton></NuxtLink>
         <NuxtLink to="/make-and-trace/production/execute"><UiButton size="sm">Shop-floor execute</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="make"
-      hide-globals
-      :filters="filters"
-      :categories="config?.productCategories"
-      :qc-statuses="config?.qcStatuses"
-      :show-search="false"
-      @update:family="setFilter('family', $event)"
-      @update:supplier-id="setFilter('supplierId', $event)"
-      @update:qc-status="setFilter('qcStatus', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load production. {{ error.message }}
@@ -80,7 +80,8 @@ const statusMix = computed(() => {
           href="/make-and-trace/production"
           x-axis-label="Close date"
           y-axis-label="Output qty"
-          mode="stacked"
+          mode="grouped"
+          :range="filters.range"
           :categories="data.outputByProductOverTime?.categories || []"
           :series="data.outputByProductOverTime?.series || []"
         />

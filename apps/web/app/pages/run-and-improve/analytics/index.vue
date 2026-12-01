@@ -1,14 +1,15 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh: refreshSession } = useSession()
 await refreshSession()
 if (!user.value) await navigateTo('/auth/sign-in')
 
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('run')
-const { data: config } = await useAsyncData('workspace-config', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'analytics-overview',
-  () => $fetch('/api/analytics', { query: queryParams.value }),
+  () => api('/api/analytics', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -34,24 +35,23 @@ const decisions = computed(() =>
       subtitle="Action trend and open improvement work first — metric catalog is secondary."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="run"
+          hide-globals
+          :filters="filters"
+          :departments="config?.departments"
+          :priorities="config?.priorities"
+          @update:department="setFilter('department', $event)"
+          @update:priority="setFilter('priority', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/run-and-improve/analytics/actions"><UiButton size="sm">Actions</UiButton></NuxtLink>
         <NuxtLink to="/run-and-improve/analytics/reports"><UiButton variant="outline" size="sm">Reports</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="run"
-      hide-globals
-      :filters="filters"
-      :departments="config?.departments"
-      :priorities="config?.priorities"
-      @update:department="setFilter('department', $event)"
-      @update:priority="setFilter('priority', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load analytics. {{ error.message }}

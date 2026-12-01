@@ -1,9 +1,10 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'shopfloor' })
+const api = useApiFetch()
+definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await $fetch('/api/fulfillment')
+const data = await api('/api/fulfillment')
 
 const salesOrderId = ref(data.salesOrders.find((so) => so.status === 'Approved')?.id || '')
 const cases = ref(1)
@@ -14,7 +15,7 @@ async function submitPick() {
   error.value = ''
   success.value = ''
   try {
-    await $fetch('/api/fulfillment/pick', {
+    await api('/api/fulfillment/pick', {
       method: 'POST',
       body: {
         salesOrderId: salesOrderId.value,
@@ -31,23 +32,43 @@ async function submitPick() {
 </script>
 
 <template>
-  <UiCard class="space-y-4 p-5">
-    <h1 class="text-lg font-medium text-ink">Confirm pick</h1>
-    <p class="text-sm text-muted">Reserve finished lot quantity from released, available stock only.</p>
-    <div class="space-y-2">
-      <UiLabel>Sales order</UiLabel>
-      <select v-model="salesOrderId" class="h-11 w-full rounded-md border border-border px-3 text-base">
-        <option v-for="so in data.salesOrders" :key="so.id" :value="so.id">{{ so.id }} — {{ so.account }}</option>
-      </select>
-    </div>
-    <div class="space-y-2">
-      <UiLabel>Cases</UiLabel>
-      <UiInput v-model.number="cases" type="number" class="h-11 text-base" />
-    </div>
-    <p class="text-xs text-muted">Available lots: {{ data.availableLots.length }}</p>
-    <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
-    <p v-if="success" class="text-sm text-ink">{{ success }}</p>
-    <UiButton size="lg" class="w-full" variant="gold" :disabled="!salesOrderId" @click="submitPick">Confirm pick</UiButton>
-    <NuxtLink to="/sell-and-settle/fulfillment/dispatch" class="block text-center text-sm text-brand-gold">Continue to dispatch →</NuxtLink>
-  </UiCard>
+  <div class="space-y-4">
+    <DomainPageHeader
+      title="Confirm pick"
+      subtitle="Shop-floor capture — reserve finished lot quantity from released, available stock only."
+    >
+      <template #actions>
+        <NuxtLink to="/sell-and-settle/fulfillment/dispatch">
+          <UiButton size="sm" variant="outline">Continue to dispatch</UiButton>
+        </NuxtLink>
+      </template>
+    </DomainPageHeader>
+    <UiCard class="max-w-xl space-y-3.5 p-4 md:p-5">
+      <div class="space-y-1.5">
+        <UiLabel>Sales order</UiLabel>
+        <select
+          v-model="salesOrderId"
+          class="summit-select h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
+        >
+          <option v-for="so in data.salesOrders" :key="so.id" :value="so.id">{{ so.id }} — {{ so.account }}</option>
+        </select>
+      </div>
+      <div class="space-y-1.5">
+        <UiLabel>Cases</UiLabel>
+        <UiInput v-model.number="cases" type="number" class="h-10" />
+      </div>
+      <p class="text-xs text-muted">Available lots: {{ data.availableLots.length }}</p>
+      <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+      <p v-if="success" class="text-sm text-ink">{{ success }}</p>
+      <UiButton
+        size="lg"
+        class="w-full sm:w-auto"
+        variant="gold"
+        :disabled="!salesOrderId"
+        @click="submitPick"
+      >
+        Confirm pick
+      </UiButton>
+    </UiCard>
+  </div>
 </template>

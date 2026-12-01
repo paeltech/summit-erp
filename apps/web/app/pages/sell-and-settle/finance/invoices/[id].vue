@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await $fetch('/api/finance')
+const data = await api('/api/finance')
 const invoice = data.invoices.find((i) => i.id === route.params.id)
 if (!invoice) {
   await navigateTo('/sell-and-settle/finance')

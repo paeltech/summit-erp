@@ -30,6 +30,7 @@ export const NAV_JOURNEYS: NavJourney[] = [
           { label: 'Requisitions', to: '/make-and-trace/procurement/requisitions' },
           { label: 'Purchase orders', to: '/make-and-trace/procurement/purchase-orders' },
           { label: 'Inbound trips', to: '/make-and-trace/procurement/trips' },
+          { label: 'Receive', to: '/make-and-trace/procurement/receive' },
           { label: 'Receipts', to: '/make-and-trace/procurement/receipts' },
           { label: 'Suppliers', to: '/make-and-trace/procurement/suppliers' },
         ],

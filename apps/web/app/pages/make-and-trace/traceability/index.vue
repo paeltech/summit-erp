@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const q = ref('')
 const data = ref<{
@@ -8,7 +9,7 @@ const data = ref<{
 } | null>(null)
 
 async function search() {
-  data.value = await $fetch('/api/traceability', { query: { q: q.value } })
+  data.value = await api('/api/traceability', { query: { q: q.value } })
 }
 
 onMounted(search)

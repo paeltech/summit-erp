@@ -1,11 +1,12 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { can } = useSession()
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config-suppliers', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-suppliers', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'procurement-suppliers',
-  () => $fetch('/api/procurement', { query: queryParams.value }),
+  () => api('/api/procurement', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -32,6 +33,21 @@ const suppliers = computed(() => {
   <div class="space-y-6">
     <DomainPageHeader title="Suppliers" subtitle="Inbound supply partners and commercial terms.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="make"
+          hide-globals
+          :filters="filters"
+          :suppliers="data?.suppliers"
+          :categories="config?.procurementCategories"
+          :qc-statuses="config?.qcStatuses"
+          :status-options="[{ id: 'Active', label: 'Active' }, { id: 'Inactive', label: 'Inactive' }]"
+          @update:family="setFilter('family', $event)"
+          @update:supplier-id="setFilter('supplierId', $event)"
+          @update:qc-status="setFilter('qcStatus', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <DomainEntityCrudPanel
           resource="suppliers"
@@ -42,23 +58,7 @@ const suppliers = computed(() => {
           @saved="refresh()"
         />
       </template>
-    </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="make"
-      hide-globals
-      :filters="filters"
-      :suppliers="data?.suppliers"
-      :categories="config?.procurementCategories"
-      :qc-statuses="config?.qcStatuses"
-      :status-options="[{ id: 'Active', label: 'Active' }, { id: 'Inactive', label: 'Inactive' }]"
-      @update:family="setFilter('family', $event)"
-      @update:supplier-id="setFilter('supplierId', $event)"
-      @update:qc-status="setFilter('qcStatus', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-    <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
+    </DomainPageHeader>    <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <DomainDataTable
       v-else
       :columns="[

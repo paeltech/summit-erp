@@ -1,14 +1,15 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('sell')
-const { data: config } = await useAsyncData('workspace-config-pipeline', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-pipeline', () => api('/api/config'))
 const { data, pending, error, refresh: refreshData } = await useAsyncData(
   'crm-pipeline',
-  () => $fetch('/api/crm', { query: queryParams.value }),
+  () => api('/api/crm', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 const view = ref<'board' | 'list'>('board')
@@ -19,6 +20,18 @@ const boardStages = ['Qualify', 'Proposal', 'Negotiation']
   <div class="space-y-6">
     <DomainPageHeader title="Pipeline" subtitle="Stage-weighted opportunities with drill-down to accounts.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
         <div class="inline-flex rounded-lg border border-border bg-secondary p-1">
           <button
@@ -40,26 +53,15 @@ const boardStages = ['Qualify', 'Proposal', 'Negotiation']
         </div>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <template v-else-if="data">
       <div class="grid gap-4 lg:grid-cols-2">
-        <ChartsSummitBarChart
+        <ChartsSummitDonutChart
           title="Pipeline by stage (M TZS)"
           metric-id="pipeline-value"
           href="/sell-and-settle/crm/pipeline"
+          total-label="M TZS"
+          subtitle="Open value mix by stage"
           :data="data.pipelineChart"
         />
         <ChartsSummitFunnelChart

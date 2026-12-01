@@ -1,13 +1,14 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh: refreshSession } = useSession()
 await refreshSession()
 if (!user.value) await navigateTo('/auth/sign-in')
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('sell')
-const { data: config } = await useAsyncData('workspace-config', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'crm-overview',
-  () => $fetch('/api/crm', { query: queryParams.value }),
+  () => api('/api/crm', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -45,22 +46,21 @@ const decisions = computed(() => {
       subtitle="Pipeline health and overdue work — act on follow-ups before browsing master data."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          :show-search="false"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/sell-and-settle/crm/pipeline"><UiButton size="sm">Pipeline board</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      :show-search="false"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load CRM. {{ error.message }}
       <UiButton class="ml-3" size="sm" variant="secondary" @click="refresh()">Retry</UiButton>
@@ -71,13 +71,12 @@ const decisions = computed(() => {
         <DomainKpiCard v-for="kpi in data.kpis" :key="kpi.label" v-bind="kpi" />
       </div>
       <div class="grid gap-4 lg:grid-cols-3">
-        <ChartsSummitBarChart
+        <ChartsSummitDonutChart
           title="Pipeline by stage (M TZS)"
           metric-id="pipeline-value"
           href="/sell-and-settle/crm/pipeline"
-          x-axis-label="Stage"
-          y-axis-label="Open value"
-          unit="M TZS"
+          total-label="M TZS"
+          subtitle="Open value mix by stage"
           :data="data.pipelineChart"
         />
         <ChartsSummitFunnelChart

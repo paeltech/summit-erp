@@ -1,7 +1,8 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await $fetch('/api/production')
+const data = await api('/api/production')
 const wo = computed(() => data.workOrders.find((w) => w.id === route.params.id))
 const definition = computed(() => data.definitions.find((d) => d.id === wo.value?.definitionId))
 </script>

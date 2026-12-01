@@ -1,6 +1,7 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const inventory = await $fetch('/api/inventory')
+const inventory = await api('/api/inventory')
 const eligibleLots = computed(() => inventory.stock.filter((l) => ['Released', 'Partially Released'].includes(l.qcStatus)))
 const lotId = ref(eligibleLots.value[0]?.id || inventory.stock[0]?.id || '')
 const tankId = ref(inventory.tanks[0]?.id || '')
@@ -12,7 +13,7 @@ async function submit() {
   error.value = ''
   saving.value = true
   try {
-    await $fetch('/api/inventory/transfer', {
+    await api('/api/inventory/transfer', {
       method: 'POST',
       body: {
         lotId: lotId.value,

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config-quality', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-quality', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'quality-overview',
-  () => $fetch('/api/quality', { query: queryParams.value }),
+  () => api('/api/quality', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -27,26 +28,25 @@ const decisions = computed(() =>
       subtitle="See hold mix first, then clear pending dispositions before release."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="make"
+          hide-globals
+          :filters="filters"
+          :categories="config?.productCategories"
+          :qc-statuses="config?.qcStatuses"
+          :status-options="[{ id: 'Pending', label: 'Pending' }, { id: 'Complete', label: 'Complete' }]"
+          @update:family="setFilter('family', $event)"
+          @update:supplier-id="setFilter('supplierId', $event)"
+          @update:qc-status="setFilter('qcStatus', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/make-and-trace/quality/specs"><UiButton variant="outline" size="sm">Specs</UiButton></NuxtLink>
         <NuxtLink to="/make-and-trace/quality/capa"><UiButton variant="outline" size="sm">CAPA</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="make"
-      hide-globals
-      :filters="filters"
-      :categories="config?.productCategories"
-      :qc-statuses="config?.qcStatuses"
-      :status-options="[{ id: 'Pending', label: 'Pending' }, { id: 'Complete', label: 'Complete' }]"
-      @update:family="setFilter('family', $event)"
-      @update:supplier-id="setFilter('supplierId', $event)"
-      @update:qc-status="setFilter('qcStatus', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load quality workbench. {{ error.message }}

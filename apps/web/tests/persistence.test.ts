@@ -45,7 +45,7 @@ describe('ERP store persistence modes', () => {
     store.users.pop()
     const again = resetStore()
     expect(again.users).toHaveLength(createSeedStore().users.length)
-    expect(SEED_VERSION).toMatch(/charts/)
+    expect(SEED_VERSION).toMatch(/modern-ops|charts/)
   })
 })
 

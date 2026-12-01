@@ -1,9 +1,10 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await $fetch('/api/crm')
+const data = await api('/api/crm')
 const router = useRouter()
 
 const leadId = ref(data.leads.find((l) => l.status !== 'Converted')?.id || '')
@@ -17,7 +18,7 @@ async function submit() {
   error.value = ''
   pending.value = true
   try {
-    const result = await $fetch('/api/crm/leads/convert', {
+    const result = await api('/api/crm/leads/convert', {
       method: 'POST',
       body: {
         leadId: leadId.value,
