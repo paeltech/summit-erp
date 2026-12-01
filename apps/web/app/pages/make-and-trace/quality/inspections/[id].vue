@@ -50,40 +50,46 @@ async function submit() {
   <div v-if="inspection" class="space-y-6">
     <DomainPageHeader
       :entity-label="inspection.id"
-      :title="inspection.id"
-      :subtitle="`Lot ${inspection.lotId} · ${inspection.product}`"
+      title="QC disposition"
+      :subtitle="`${inspection.id} · Lot ${inspection.lotId} · ${inspection.product}`"
     />
-    <UiCard class="max-w-xl p-6">
-      <form class="space-y-4" @submit.prevent="submit">
+    <UiCard class="max-w-xl p-4 md:p-5">
+      <form class="space-y-3.5" @submit.prevent="submit">
         <h3 class="text-sm font-medium">Record results</h3>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div class="space-y-2">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="space-y-1.5">
             <UiLabel for="alcohol">Alcohol %</UiLabel>
-            <UiInput id="alcohol" v-model.number="alcohol" type="number" step="0.1" />
+            <UiInput id="alcohol" v-model.number="alcohol" type="number" step="0.1" class="h-10" />
           </div>
-          <div class="space-y-2">
+          <div class="space-y-1.5">
             <UiLabel for="ph">pH</UiLabel>
-            <UiInput id="ph" v-model.number="ph" type="number" step="0.1" />
+            <UiInput id="ph" v-model.number="ph" type="number" step="0.1" class="h-10" />
           </div>
         </div>
-        <div class="space-y-4 border-t border-border pt-4">
+        <div class="space-y-3.5 border-t border-border pt-3.5">
           <h3 class="text-sm font-medium">Scoped disposition</h3>
-          <div class="space-y-2">
+          <div class="space-y-1.5">
             <UiLabel for="disp">Disposition</UiLabel>
-            <select id="disp" v-model="disposition" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
+            <select
+              id="disp"
+              v-model="disposition"
+              class="summit-select h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
+            >
               <option value="Released">Released</option>
               <option value="Rejected">Rejected</option>
               <option value="Held">Held</option>
               <option value="Rework">Rework</option>
             </select>
           </div>
-          <div class="space-y-2">
+          <div class="space-y-1.5">
             <UiLabel for="qty">Scoped quantity (L or units)</UiLabel>
-            <UiInput id="qty" v-model.number="scopedQty" type="number" min="0" required />
+            <UiInput id="qty" v-model.number="scopedQty" type="number" min="0" required class="h-10" />
           </div>
         </div>
         <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
-        <UiButton type="submit" :disabled="saving">{{ saving ? 'Posting…' : 'Post disposition' }}</UiButton>
+        <UiButton type="submit" class="w-full sm:w-auto" :disabled="saving">
+          {{ saving ? 'Posting…' : 'Post disposition' }}
+        </UiButton>
       </form>
     </UiCard>
   </div>

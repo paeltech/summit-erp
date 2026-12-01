@@ -39,4 +39,26 @@ describe('crumbsForPath', () => {
     const crumbs = crumbsForPath('/admin/roles')
     expect(crumbs.map((c) => c.label)).toEqual(['Home', 'Administration', 'Roles'])
   })
+
+  it('builds crumbs for former shop-floor capture routes', () => {
+    expect(crumbsForPath('/make-and-trace/production/execute').map((c) => c.label)).toEqual([
+      'Home',
+      'Make & Trace',
+      'Production',
+      'Execute',
+    ])
+    expect(crumbsForPath('/make-and-trace/procurement/receive').map((c) => c.label)).toEqual([
+      'Home',
+      'Make & Trace',
+      'Procurement',
+      'Receive',
+    ])
+    expect(crumbsForPath('/sell-and-settle/fulfillment/pick').map((c) => c.label)).toEqual([
+      'Home',
+      'Sell & Settle',
+      'Fulfillment',
+      'Pick',
+    ])
+  })
 })
+
