@@ -4,6 +4,9 @@ node_modules
 .data
 dist
 .env
+.dev.vars
+.dev.vars*
+.wrangler
 .DS_Store
 *.log
 coverage
