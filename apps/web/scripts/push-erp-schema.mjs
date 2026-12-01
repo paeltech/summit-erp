@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+/**
+ * Additive ERP schema apply against Layerbase without touching Better Auth tables.
+ * Prefer this over `drizzle-kit push` when auth tables already exist.
+ */
+import postgres from 'postgres'
+
+const url = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL
+if (!url) {
+  console.error('DATABASE_URL required')
+  process.exit(1)
+}
+
+const sql = postgres(url, { ssl: 'require', prepare: false, max: 1 })
+
+const statements = [
+  `CREATE TABLE IF NOT EXISTS "erp_meta" (
+    "key" text PRIMARY KEY NOT NULL,
+    "value" text NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_users" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_roles" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_facilities" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_tenant_config" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_products" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_unit_labels" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_suppliers" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_requisitions" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_purchase_orders" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_trips" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_goods_receipts" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_incoming_lots" (
+    "id" text PRIMARY KEY NOT NULL,
+    "product_id" text NOT NULL,
+    "qc_status" text NOT NULL,
+    "physical" real DEFAULT 0 NOT NULL,
+    "eligible" real DEFAULT 0 NOT NULL,
+    "reserved" real DEFAULT 0 NOT NULL,
+    "available" real DEFAULT 0 NOT NULL,
+    "rejected" real DEFAULT 0 NOT NULL,
+    "in_transit" real DEFAULT 0 NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_tanks" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_inspections" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_work_definitions" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_work_orders" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_finished_lots" (
+    "id" text PRIMARY KEY NOT NULL,
+    "product_id" text NOT NULL,
+    "qc_status" text NOT NULL,
+    "physical" real DEFAULT 0 NOT NULL,
+    "eligible" real DEFAULT 0 NOT NULL,
+    "reserved" real DEFAULT 0 NOT NULL,
+    "available" real DEFAULT 0 NOT NULL,
+    "rejected" real DEFAULT 0 NOT NULL,
+    "in_transit" real DEFAULT 0 NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_crm_accounts" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_contacts" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_leads" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_opportunities" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_activities" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_campaigns" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_sales_orders" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_shipments" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_invoices" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_assets" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_maintenance_wos" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_employees" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_attendance_exceptions" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_actions" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_metrics" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_idempotency" (
+    "key" text PRIMARY KEY NOT NULL,
+    "source_id" text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "memberships" (
+    "id" text PRIMARY KEY NOT NULL,
+    "user_id" text NOT NULL,
+    "role" text NOT NULL,
+    "facility_id" text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "journal_events" (
+    "id" text PRIMARY KEY NOT NULL,
+    "type" text NOT NULL,
+    "actor_id" text NOT NULL,
+    "actor_name" text DEFAULT '' NOT NULL,
+    "at" timestamp with time zone NOT NULL,
+    "facility_id" text NOT NULL,
+    "source_type" text,
+    "source_id" text,
+    "payload" jsonb NOT NULL,
+    "idempotency_key" text
+  )`,
+  `ALTER TABLE "journal_events" ADD COLUMN IF NOT EXISTS "actor_name" text DEFAULT '' NOT NULL`,
+]
+
+try {
+  for (const statement of statements) {
+    await sql.unsafe(statement)
+  }
+  const tables = await sql`
+    select table_name from information_schema.tables
+    where table_schema = 'public' and table_name like 'erp_%'
+    order by table_name`
+  console.log(JSON.stringify({
+    ok: true,
+    erpTables: tables.map((t) => t.table_name),
+    count: tables.length,
+  }, null, 2))
+} finally {
+  await sql.end({ timeout: 5 })
+}

@@ -1,0 +1,22 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'app' })
+const { user, refresh } = useSession()
+await refresh()
+if (!user.value) await navigateTo('/auth/sign-in')
+const data = await $fetch('/api/admin')
+</script>
+
+<template>
+  <div class="space-y-6">
+    <DomainPageHeader title="People" subtitle="Workforce users and facility assignment." />
+    <DomainDataTable
+      :columns="[
+        { key: 'name', label: 'Name' },
+        { key: 'email', label: 'Email' },
+        { key: 'role', label: 'Role' },
+        { key: 'facilityId', label: 'Facility' },
+      ]"
+      :rows="data.users"
+    />
+  </div>
+</template>

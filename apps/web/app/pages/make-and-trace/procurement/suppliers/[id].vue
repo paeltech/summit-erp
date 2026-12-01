@@ -1,0 +1,42 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'app' })
+const route = useRoute()
+const data = await $fetch('/api/procurement')
+const supplier = computed(() => data.suppliers.find((s) => s.id === route.params.id))
+const orders = computed(() => data.purchaseOrders.filter((p) => p.supplierId === route.params.id))
+</script>
+
+<template>
+  <div v-if="supplier" class="space-y-6">
+    <DomainPageHeader :title="supplier.name" :subtitle="supplier.terms" />
+    <div class="grid gap-4 md:grid-cols-3">
+      <UiCard class="p-4">
+        <p class="text-xs text-muted">Lead time</p>
+        <p class="font-medium">{{ supplier.leadDays }} days</p>
+      </UiCard>
+      <UiCard class="p-4">
+        <p class="text-xs text-muted">Status</p>
+        <DomainStatusBadge :value="supplier.status" />
+      </UiCard>
+      <UiCard class="p-4">
+        <p class="text-xs text-muted">Open POs</p>
+        <p class="font-medium">{{ orders.length }}</p>
+      </UiCard>
+    </div>
+    <DomainDataTable
+      :columns="[
+        { key: 'id', label: 'PO' },
+        { key: 'product', label: 'Product' },
+        { key: 'plannedLitres', label: 'Litres' },
+        { key: 'status', label: 'Status' },
+      ]"
+      :rows="orders"
+      :row-link="(row) => `/make-and-trace/procurement/purchase-orders/${row.id}`"
+    >
+      <template #cell-status="{ row }">
+        <DomainStatusBadge :value="String(row.status)" />
+      </template>
+    </DomainDataTable>
+  </div>
+  <p v-else class="text-muted">Supplier not found.</p>
+</template>

@@ -1,0 +1,117 @@
+import { loadErpStoreFromDb, saveErpStoreToDb, seedErpStoreToDb } from '../db/repository'
+import { isDemoMode } from '../utils/db'
+import { createSeedStore, SEED_VERSION } from './seed'
+import type { ErpStore } from './types'
+
+const g = globalThis as typeof globalThis & {
+  __summitStore?: ErpStore
+  __summitSeedVersion?: string
+  __summitStoreMode?: 'demo' | 'postgres'
+  __summitStoreLoad?: Promise<ErpStore>
+  __summitStoreDirty?: boolean
+}
+
+function memorySeed(): ErpStore {
+  g.__summitStore = createSeedStore()
+  g.__summitSeedVersion = SEED_VERSION
+  g.__summitStoreMode = 'demo'
+  g.__summitStoreDirty = false
+  return g.__summitStore
+}
+
+/** Sync access to the in-process ErpStore cache. Call ensureStore() first on request paths. */
+export function useStore(): ErpStore {
+  if (g.__summitStore && g.__summitSeedVersion === SEED_VERSION) {
+    return g.__summitStore
+  }
+  if (isDemoMode()) {
+    return memorySeed()
+  }
+  // Layerbase mode: never invent an ephemeral store that looks durable.
+  throw new Error('ErpStore not loaded — await ensureStore() before useStore() in Layerbase mode')
+}
+
+/** Reset to in-memory seed fixtures (tests / demo). Does not touch Postgres. */
+export function resetStore() {
+  g.__summitStoreLoad = undefined
+  return memorySeed()
+}
+
+export function markStoreDirty() {
+  g.__summitStoreDirty = true
+}
+
+export function isStoreDirty() {
+  return g.__summitStoreDirty === true
+}
+
+/**
+ * Ensure the ErpStore cache is populated.
+ * - DEMO_MODE / no DB → in-memory seed (ephemeral)
+ * - Layerbase → load from Postgres; seed idempotently if empty
+ */
+export async function ensureStore(): Promise<ErpStore> {
+  if (isDemoMode()) {
+    return useStore()
+  }
+
+  if (g.__summitStore && g.__summitSeedVersion === SEED_VERSION && g.__summitStoreMode === 'postgres') {
+    return g.__summitStore
+  }
+
+  if (!g.__summitStoreLoad) {
+    g.__summitStoreLoad = (async () => {
+      let loaded = await loadErpStoreFromDb()
+      if (!loaded) {
+        await seedErpStoreToDb()
+        loaded = await loadErpStoreFromDb()
+      }
+      if (!loaded) {
+        const ce = (globalThis as { createError?: (input: { statusCode: number; statusMessage: string }) => Error }).createError
+        const message = 'Failed to load ERP store from Layerbase'
+        throw typeof ce === 'function' ? ce({ statusCode: 503, statusMessage: message }) : new Error(message)
+      }
+      g.__summitStore = loaded
+      g.__summitSeedVersion = SEED_VERSION
+      g.__summitStoreMode = 'postgres'
+      g.__summitStoreDirty = false
+      return loaded
+    })().finally(() => {
+      g.__summitStoreLoad = undefined
+    })
+  }
+
+  return g.__summitStoreLoad
+}
+
+/** Persist the cached store to Postgres in one transaction (no-op in demo mode). */
+export async function persistStore(store: ErpStore = useStore()): Promise<void> {
+  if (isDemoMode()) {
+    g.__summitStoreDirty = false
+    return
+  }
+  await saveErpStoreToDb(store)
+  g.__summitStore = store
+  g.__summitSeedVersion = SEED_VERSION
+  g.__summitStoreMode = 'postgres'
+  g.__summitStoreDirty = false
+}
+
+/** Run a mutation against the store and persist when Layerbase mode is active. */
+export async function withStoreMutation<T>(
+  fn: (store: ErpStore) => T | Promise<T>,
+): Promise<T> {
+  const store = await ensureStore()
+  const result = await fn(store)
+  await persistStore(store)
+  return result
+}
+
+/** Drop the in-process cache so the next ensureStore reloads from Postgres (tests / verification). */
+export function clearStoreCache() {
+  g.__summitStore = undefined
+  g.__summitSeedVersion = undefined
+  g.__summitStoreMode = undefined
+  g.__summitStoreLoad = undefined
+  g.__summitStoreDirty = false
+}

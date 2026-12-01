@@ -1,0 +1,69 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'app' })
+const data = await $fetch('/api/procurement')
+const openPos = computed(() => data.purchaseOrders.filter((p) => p.status !== 'Closed'))
+const purchaseOrderId = ref(openPos.value[0]?.id || '')
+const vehicle = ref('T 000 ABC')
+const driver = ref('')
+const plannedLitres = ref(1000)
+const eta = ref(new Date(Date.now() + 86400000).toISOString().slice(0, 16))
+const error = ref('')
+const saving = ref(false)
+
+async function submit() {
+  error.value = ''
+  saving.value = true
+  try {
+    await $fetch('/api/procurement/trips', {
+      method: 'POST',
+      body: {
+        purchaseOrderId: purchaseOrderId.value,
+        vehicle: vehicle.value,
+        driver: driver.value,
+        plannedLitres: plannedLitres.value,
+        eta: new Date(eta.value).toISOString(),
+        idempotencyKey: `trip-${Date.now()}`,
+      },
+    })
+    await navigateTo('/make-and-trace/procurement/trips')
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : 'Could not schedule trip'
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <DomainPageHeader title="Schedule inbound trip" subtitle="Link a tanker movement to an open purchase order." />
+    <UiCard class="max-w-lg p-6">
+      <form class="space-y-4" @submit.prevent="submit">
+        <div class="space-y-2">
+          <UiLabel for="po">Purchase order</UiLabel>
+          <select id="po" v-model="purchaseOrderId" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
+            <option v-for="po in openPos" :key="po.id" :value="po.id">{{ po.id }} · {{ po.product }}</option>
+          </select>
+        </div>
+        <div class="space-y-2">
+          <UiLabel for="vehicle">Vehicle</UiLabel>
+          <UiInput id="vehicle" v-model="vehicle" required />
+        </div>
+        <div class="space-y-2">
+          <UiLabel for="driver">Driver</UiLabel>
+          <UiInput id="driver" v-model="driver" required />
+        </div>
+        <div class="space-y-2">
+          <UiLabel for="litres">Planned litres</UiLabel>
+          <UiInput id="litres" v-model.number="plannedLitres" type="number" min="1" required />
+        </div>
+        <div class="space-y-2">
+          <UiLabel for="eta">ETA</UiLabel>
+          <UiInput id="eta" v-model="eta" type="datetime-local" required />
+        </div>
+        <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+        <UiButton type="submit" :disabled="saving">{{ saving ? 'Scheduling…' : 'Schedule trip' }}</UiButton>
+      </form>
+    </UiCard>
+  </div>
+</template>

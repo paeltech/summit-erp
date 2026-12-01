@@ -1,0 +1,22 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'app' })
+const { user, refresh } = useSession()
+await refresh()
+if (!user.value) await navigateTo('/auth/sign-in')
+const data = await $fetch('/api/crm')
+</script>
+
+<template>
+  <div class="space-y-6">
+    <DomainPageHeader title="Contacts" subtitle="People tied to accounts and opportunities." />
+    <DomainDataTable
+      :columns="[
+        { key: 'name', label: 'Name' },
+        { key: 'account', label: 'Account' },
+        { key: 'role', label: 'Role' },
+        { key: 'email', label: 'Email' },
+      ]"
+      :rows="data.contacts"
+    />
+  </div>
+</template>

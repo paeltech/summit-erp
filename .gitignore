@@ -1,0 +1,27 @@
+# Dependencies & build
+node_modules/
+.nuxt/
+.output/
+.data/
+dist/
+coverage/
+*.log
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+**/summiterp-credentials.env
+**/*credentials*.env
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local scratch
+tmp/
+apps/web/.data/

@@ -1,0 +1,23 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'app' })
+const data = await $fetch('/api/quality')
+</script>
+
+<template>
+  <div class="space-y-6">
+    <DomainPageHeader title="Corrective actions" subtitle="Quality-linked action items from posted holds and metrics." />
+    <DomainDataTable
+      :columns="[
+        { key: 'title', label: 'Action' },
+        { key: 'owner', label: 'Owner' },
+        { key: 'dueAt', label: 'Due' },
+        { key: 'status', label: 'Status' },
+      ]"
+      :rows="data.capa"
+    >
+      <template #cell-status="{ row }">
+        <DomainStatusBadge :value="String(row.status)" />
+      </template>
+    </DomainDataTable>
+  </div>
+</template>
