@@ -10,12 +10,17 @@ const { data, pending, error, refresh } = await useAsyncData(
 
 const decisions = computed(() =>
   (data.value?.priorities || []).map((p) => ({
-    id: p.id || p.item,
-    title: p.item,
-    detail: 'Receiving variance needs review',
+    id: String(p.id || p.item),
+    title: String(p.title || p.item),
+    detail: String(p.detail || 'Receiving variance or approval needs review'),
     status: p.status,
     href: String(p.href),
-    actionLabel: 'Review receipt',
+    actionLabel: String(p.actionLabel || 'Review'),
+    severity: (p.severity as 'critical' | 'warning' | 'info') || 'warning',
+    impact: p.impact ? String(p.impact) : undefined,
+    suggestedAction: p.suggestedAction ? String(p.suggestedAction) : undefined,
+    area: p.area ? String(p.area) : undefined,
+    owner: p.owner ? String(p.owner) : undefined,
   })),
 )
 </script>

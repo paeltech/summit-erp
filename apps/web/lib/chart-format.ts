@@ -56,7 +56,25 @@ export function insightTopCategory(
   const top = ranked[0]!
   const total = ranked.reduce((s, p) => s + p.value, 0)
   const pct = total > 0 ? Math.round((top.value / total) * 100) : 0
+  const second = ranked[1]
+  if (second && total > 0) {
+    const gap = Math.round(((top.value - second.value) / total) * 100)
+    return `${top.label} leads at ${formatChartTick(top.value)}${unit ? ` ${unit}` : ''} (${pct}%) — ${gap}pp ahead of ${second.label}. Decide whether to rebalance.`
+  }
   return `${top.label} leads at ${formatChartTick(top.value)}${unit ? ` ${unit}` : ''} (${pct}%).`
+}
+
+/** Concentration / long-tail hint for executive bar charts. */
+export function insightConcentration(
+  points: { label: string; value: number }[],
+  unit = '',
+): string {
+  const ranked = [...points].filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
+  if (ranked.length < 2) return insightTopCategory(ranked, unit)
+  const total = ranked.reduce((s, p) => s + p.value, 0)
+  const top2 = ranked.slice(0, 2).reduce((s, p) => s + p.value, 0)
+  const share = total > 0 ? Math.round((top2 / total) * 100) : 0
+  return `Top two buckets hold ${share}% of ${formatChartTick(total)}${unit ? ` ${unit}` : ''} — treat the lead as the decision lever.`
 }
 
 export function insightHoldRate(points: { label: string; value: number }[]): string {

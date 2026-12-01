@@ -15,23 +15,36 @@ const { data, pending, error, refresh: refreshHome } = await useAsyncData(
 )
 
 const decisions = computed(() =>
-  (data.value?.priorities || []).map((p) => ({
-    id: `${p.area}-${p.item}`,
-    title: p.item,
-    detail: `${p.area} · ${p.owner}`,
-    status: p.status,
-    href: p.href,
-    actionLabel: 'Resolve',
+  (data.value?.situations || data.value?.priorities || []).map((p: Record<string, unknown>) => ({
+    id: String(p.id || `${p.area}-${p.item || p.title}`),
+    title: String(p.title || p.item || ''),
+    detail: String(p.detail || `${p.area} · ${p.owner}`),
+    status: String(p.status || ''),
+    href: String(p.href || '/'),
+    actionLabel: String(p.actionLabel || 'Resolve'),
+    severity: (p.severity as 'critical' | 'warning' | 'info') || 'info',
+    impact: p.impact ? String(p.impact) : undefined,
+    suggestedAction: p.suggestedAction ? String(p.suggestedAction) : undefined,
+    area: p.area ? String(p.area) : undefined,
+    owner: p.owner ? String(p.owner) : undefined,
   })),
 )
+
+const entityLabel = computed(() => {
+  const fac = data.value?.facilities?.[0]
+  if (!fac) return ''
+  return fac.legalEntityName ? `${fac.legalEntityName} · ${fac.name}` : fac.name
+})
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-5">
     <DomainPageHeader
       :crumbs="[{ label: 'Home' }]"
       title="Executive workspace"
-      subtitle="Decision-led view of plant health — charts and KPIs first, then exceptions that need a call."
+      :subtitle="entityLabel
+        ? `${entityLabel} — exception-first ops across Make, Sell, and Run.`
+        : 'Exception-first view of plant health — charts first, then situations that need a call.'"
     >
       <template #actions>
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshHome()">Refresh</UiButton>
@@ -47,14 +60,17 @@ const decisions = computed(() =>
       @reset="resetFilters()"
     />
 
-    <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
+    <div v-if="error" class="rounded-lg border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load the executive workspace. {{ error.message }}
       <UiButton class="ml-3" size="sm" variant="secondary" @click="refreshHome()">Retry</UiButton>
     </div>
 
+    <DomainLoadingBlock v-else-if="pending && !data" label="Loading executive workspace" :rows="4" />
+
     <template v-else-if="data">
-      <!-- (a) KPIs + charts -->
-      <div class="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <DomainAssistInsights :insights="data.insights || []" />
+
+      <div class="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
         <DomainKpiCard
           v-for="kpi in data.kpis"
           :key="kpi.label"
@@ -66,7 +82,7 @@ const decisions = computed(() =>
         />
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-2">
+      <div class="grid gap-3 lg:grid-cols-2">
         <ChartsSummitGroupedBarChart
           v-if="data.spendByCategoryOverTime?.series?.length"
           title="Material spend over time"
@@ -118,17 +134,15 @@ const decisions = computed(() =>
         />
       </div>
 
-      <!-- (b) Decisions -->
       <DomainDecisionQueue
-        title="Exceptions requiring a decision"
-        subtitle="Approvals, variances, holds, overdue follow-ups, and open maintenance — act from the source record."
+        title="Situations requiring a decision"
+        subtitle="Approvals, variances, holds, overdue follow-ups, and open maintenance — ranked by severity."
         :items="decisions"
-        empty-title="No open priorities"
+        empty-title="No open situations"
         empty-description="Receiving variance, QC holds, CRM overdue, and maintenance will land here."
       />
 
-      <!-- (c) Raw records de-emphasized -->
-      <DomainRecordBrowse title="Priority source log" href="/run-and-improve/analytics/actions" link-label="Improvement actions">
+      <DomainRecordBrowse title="Situation source log" href="/run-and-improve/analytics/actions" link-label="Improvement actions">
         <DomainDataTable
           :columns="[
             { key: 'area', label: 'Area' },
@@ -145,6 +159,5 @@ const decisions = computed(() =>
         </DomainDataTable>
       </DomainRecordBrowse>
     </template>
-    <div v-else class="text-sm text-muted">Loading executive workspace…</div>
   </div>
 </template>

@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { chartTicks, formatChartTick, insightTopCategory, niceCeil } from '../../../lib/chart-format'
+import {
+  chartTicks,
+  formatChartTick,
+  insightConcentration,
+  insightTopCategory,
+  niceCeil,
+} from '../../../lib/chart-format'
 
 const props = withDefaults(
   defineProps<{
@@ -24,9 +30,13 @@ const points = computed(() => props.data || [])
 const hasData = computed(() => points.value.some((d) => d.value > 0))
 const domainMax = computed(() => niceCeil(Math.max(...points.value.map((d) => d.value), 1)))
 const ticks = computed(() => chartTicks(domainMax.value))
-const autoInsight = computed(
-  () => props.insight || (hasData.value ? insightTopCategory(points.value, props.unit) : ''),
-)
+const autoInsight = computed(() => {
+  if (props.insight) return props.insight
+  if (!hasData.value) return ''
+  return points.value.length >= 3
+    ? insightConcentration(points.value, props.unit)
+    : insightTopCategory(points.value, props.unit)
+})
 
 function barHeight(value: number) {
   if (!value) return 0
@@ -35,13 +45,13 @@ function barHeight(value: number) {
 </script>
 
 <template>
-  <UiCard class="p-4">
-    <div class="mb-3 flex items-center justify-between gap-2">
+  <section class="rounded-lg border border-border bg-surface p-3.5">
+    <div class="mb-2.5 flex items-center justify-between gap-2">
       <div>
         <h3 v-if="title" class="text-sm font-medium text-ink">{{ title }}</h3>
-        <p v-if="metricId" class="text-xs text-muted">Metric · {{ metricId }}</p>
+        <p v-if="metricId" class="text-[11px] text-muted">Metric · {{ metricId }}</p>
       </div>
-      <NuxtLink v-if="href" :to="href" class="text-xs text-brand-gold hover:underline">View source</NuxtLink>
+      <NuxtLink v-if="href" :to="href" class="text-xs text-brand-gold hover:underline">Source</NuxtLink>
     </div>
     <div v-if="!points.length || !hasData" class="flex h-56 items-center justify-center text-sm text-muted">
       No values in this period — adjust filters or post source records.
@@ -92,9 +102,9 @@ function barHeight(value: number) {
           <p class="mt-1 text-center text-[11px] font-medium text-muted">{{ xAxisLabel }}</p>
         </div>
       </div>
-      <p v-if="autoInsight" class="rounded-md bg-secondary/70 px-2.5 py-1.5 text-[11px] leading-snug text-ink">
-        <span class="font-medium text-muted">Insight · </span>{{ autoInsight }}
+      <p v-if="autoInsight" class="rounded-md bg-secondary/60 px-2.5 py-1.5 text-[11px] leading-snug text-ink">
+        <span class="font-medium text-muted">Decision · </span>{{ autoInsight }}
       </p>
     </div>
-  </UiCard>
+  </section>
 </template>

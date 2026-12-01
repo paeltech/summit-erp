@@ -5,7 +5,7 @@ import { enrichSeedStore } from './seed-enrichment'
 import type { ErpStore, Product, QuantityAxes, UnitLabel } from './types'
 
 /** Demo seed version — bump when fixtures change; store reset recreates from this. */
-export const SEED_VERSION = '2026-12-01-charts-v2'
+export const SEED_VERSION = '2026-12-01-modern-ops-v1'
 
 const FAC = 'fac-moshi'
 const day = (offset: number, hour = 10) => {
@@ -102,7 +102,15 @@ export function createSeedStore(): ErpStore {
       { id: 'u-maint', email: 'maintenance@summit.local', name: 'Frank Mollel', role: 'maintenance', facilityId: FAC, password: 'summit123' },
     ],
     roles: createSeedRoles(),
-    facilities: [{ id: FAC, name: 'Summit Moshi Bottling', location: 'Moshi, Tanzania' }],
+    facilities: [
+      {
+        id: FAC,
+        name: 'Summit Moshi Bottling',
+        location: 'Moshi, Tanzania',
+        legalEntityId: 'le-summit-tz',
+        legalEntityName: 'Summit Beverages Ltd',
+      },
+    ],
     config,
     products,
     unitLabels,

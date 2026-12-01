@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatChartTick,
+  insightConcentration,
   insightHoldRate,
   insightTopCategory,
   niceCeil,
@@ -27,7 +28,12 @@ describe('chart formatters', () => {
     expect(insightTopCategory([
       { label: 'Proposal', value: 85 },
       { label: 'Qualify', value: 37 },
-    ], 'M TZS')).toContain('Proposal')
+    ], 'M TZS')).toMatch(/Proposal.*ahead|leads/i)
+    expect(insightConcentration([
+      { label: 'A', value: 70 },
+      { label: 'B', value: 20 },
+      { label: 'C', value: 10 },
+    ], 'M TZS')).toMatch(/Top two/)
     expect(insightHoldRate([
       { label: 'Released', value: 30 },
       { label: 'QC Hold', value: 4 },

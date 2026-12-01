@@ -7,6 +7,7 @@ import {
   procurementByCategory,
   procurementSpendByCategoryOverTime,
 } from '../../domain/charts'
+import { buildSituations } from '../../domain/situations'
 import {
   facilityInScope,
   inRange,
@@ -127,14 +128,9 @@ export default defineEventHandler(async (event) => {
         ? true
         : store.config.procurementCategories.find((c) => c.label.startsWith(p.label.slice(0, 5)) || c.id === filters.family),
     ),
-    priorities: receiptsInScope
-      .filter((r) => qty(r.varianceQty, r.varianceLitres) !== 0)
-      .map((r) => ({
-        id: r.id,
-        item: `${r.id} variance ${qty(r.varianceQty, r.varianceLitres)} ${r.uom || 'L'}`,
-        status: 'Needs review',
-        href: `/make-and-trace/procurement/receipts/${r.id}`,
-      })),
+    priorities: buildSituations(store, { ...filters, lens: 'make' }).filter(
+      (s) => s.area === 'Receiving' || s.area === 'Approvals',
+    ),
     requisitions: store.requisitions
       .filter(
         (r) =>

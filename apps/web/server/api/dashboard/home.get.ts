@@ -8,6 +8,7 @@ import {
   procurementSpendByCategoryOverTime,
   qcStatusMix,
 } from '../../domain/charts'
+import { buildAssistInsights, buildSituations } from '../../domain/situations'
 import {
   facilityInScope,
   inRange,
@@ -29,6 +30,8 @@ export default defineEventHandler(async (event) => {
       facilities: store.facilities,
       kpis: [],
       priorities: [],
+      situations: [],
+      insights: ['No facility in scope for the current filters.'],
       inboundChart: [],
       spendByCategoryOverTime: { categories: [], series: [] },
       pipelineChart: [],
@@ -123,5 +126,9 @@ export default defineEventHandler(async (event) => {
     qcChart: showMake(filters.lens) ? qcStatusMix(store, { family: filters.family }) : [],
     arChart: showSell(filters.lens) ? arAging(store) : [],
     priorities: buildPriorities(store, filters),
+    ...(() => {
+      const situations = buildSituations(store, filters)
+      return { situations, insights: buildAssistInsights(store, situations) }
+    })(),
   }
 })

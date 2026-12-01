@@ -7,6 +7,7 @@ import {
   type WorkspaceFamily,
   type WorkspaceRange,
 } from './filters'
+import { buildSituations } from './situations'
 
 export type ChartPoint = { label: string; value: number; color?: string }
 
@@ -359,59 +360,21 @@ export function actionTrend(store: ErpStore): ChartPoint[] {
   ]
 }
 
+/** Situation-backed priorities for overview pages (area/item + rich assist fields). */
 export function buildPriorities(store: ErpStore, filters?: DashboardFilters) {
-  const lens = filters?.lens || 'all'
-  const range = filters?.range || 'all'
-  const family = filters?.family || 'all'
-  const rows: { area: string; item: string; status: string; owner: string; href: string }[] = []
-
-  if (lens === 'all' || lens === 'make') {
-    for (const r of store.receipts.filter((x) => (x.varianceQty ?? x.varianceLitres ?? 0) !== 0 && inRange(x.postedAt, range)).slice(0, 2)) {
-      const variance = xVariance(r)
-      rows.push({
-        area: 'Receiving',
-        item: `${r.id} variance ${variance} ${r.uom || 'L'}`,
-        status: 'Needs review',
-        owner: 'Receiving',
-        href: `/make-and-trace/procurement/receipts/${r.id}`,
-      })
-    }
-    for (const ins of store.inspections.filter((i) => i.status === 'Pending').slice(0, 2)) {
-      const lot = store.incomingLots.find((l) => l.id === ins.lotId) || store.finishedLots.find((l) => l.id === ins.lotId)
-      if (lot && !matchesFamily(store, lot.productId, family)) continue
-      rows.push({
-        area: 'Quality',
-        item: `${ins.lotId} awaiting inspection`,
-        status: 'QC Hold',
-        owner: 'Quality',
-        href: `/make-and-trace/quality/inspections/${ins.id}`,
-      })
-    }
-  }
-
-  if (lens === 'all' || lens === 'sell') {
-    for (const a of store.activities.filter((x) => x.status === 'Overdue').slice(0, 2)) {
-      rows.push({
-        area: 'CRM',
-        item: a.subject,
-        status: 'Overdue',
-        owner: 'Sales',
-        href: '/sell-and-settle/crm/activities',
-      })
-    }
-  }
-
-  if (lens === 'all' || lens === 'run') {
-    for (const m of store.maintenanceWos.filter((x) => x.status !== 'Completed').slice(0, 2)) {
-      rows.push({
-        area: 'Maintenance',
-        item: m.title,
-        status: m.status,
-        owner: 'Maintenance',
-        href: '/run-and-improve/maintenance',
-      })
-    }
-  }
-
-  return rows.slice(0, 8)
+  return buildSituations(store, filters).map((s) => ({
+    area: s.area,
+    item: s.item,
+    status: s.status,
+    owner: s.owner,
+    href: s.href,
+    id: s.id,
+    severity: s.severity,
+    impact: s.impact,
+    suggestedAction: s.suggestedAction,
+    actionLabel: s.actionLabel,
+    detail: s.detail,
+    journey: s.journey,
+    title: s.title,
+  }))
 }

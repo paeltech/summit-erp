@@ -5,38 +5,58 @@ const data = await $fetch('/api/procurement')
 const po = computed(() => data.purchaseOrders.find((p) => p.id === route.params.id))
 const trips = computed(() => data.trips.filter((t) => t.purchaseOrderId === route.params.id))
 const supplier = computed(() => data.suppliers.find((s) => s.id === po.value?.supplierId))
+const localStatus = ref('')
+
+watch(
+  po,
+  (p) => {
+    localStatus.value = p?.status || ''
+  },
+  { immediate: true },
+)
+
+function onTransitioned(payload: { to: string }) {
+  localStatus.value = payload.to
+  if (po.value) po.value.status = payload.to
+}
 </script>
 
 <template>
-  <div v-if="po" class="space-y-6">
+  <div v-if="po" class="space-y-5">
     <DomainPageHeader
       :entity-label="po.id"
       :title="po.id"
       :subtitle="`${po.product} · ${po.plannedQty} ${po.uom} planned${po.lineCount > 1 ? ` · ${po.lineCount} lines` : ''}`"
     >
       <template #actions>
+        <DomainWorkflowActions
+          machine="purchaseOrder"
+          :record-id="po.id"
+          @transitioned="onTransitioned"
+        />
         <NuxtLink :to="`/make-and-trace/procurement/suppliers/${po.supplierId}`">
-          <UiButton variant="outline">Supplier</UiButton>
+          <UiButton variant="outline" size="sm">Supplier</UiButton>
         </NuxtLink>
         <NuxtLink to="/make-and-trace/procurement/trips/schedule">
-          <UiButton>Schedule trip</UiButton>
+          <UiButton size="sm">Schedule trip</UiButton>
         </NuxtLink>
       </template>
     </DomainPageHeader>
-    <div class="grid gap-4 md:grid-cols-3">
-      <UiCard class="p-4">
+    <div class="grid gap-3 md:grid-cols-3">
+      <div class="rounded-lg border border-border bg-surface p-4">
         <p class="text-xs text-muted">Supplier</p>
         <p class="font-medium">{{ supplier?.name || po.supplier }}</p>
-      </UiCard>
-      <UiCard class="p-4">
+      </div>
+      <div class="rounded-lg border border-border bg-surface p-4">
         <p class="text-xs text-muted">Status</p>
-        <DomainStatusBadge :value="po.status" />
-      </UiCard>
-      <UiCard class="p-4">
+        <DomainStatusBadge :value="localStatus || po.status" />
+      </div>
+      <div class="rounded-lg border border-border bg-surface p-4">
         <p class="text-xs text-muted">Terms</p>
         <p class="font-medium">{{ supplier?.terms || '—' }}</p>
-      </UiCard>
+      </div>
     </div>
+    <DomainLineagePanel source-type="PurchaseOrder" :source-id="po.id" title="PO event lineage" />
     <UiCard class="p-4">
       <h3 class="mb-3 text-sm font-medium">Order lines</h3>
       <DomainDataTable

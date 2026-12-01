@@ -1,70 +1,127 @@
 <script setup lang="ts">
+import { buildCommandIndex, filterCommandEntries, type CommandEntry } from '~/utils/command-index'
+
 const open = ref(false)
 const query = ref('')
+const active = ref(0)
+const inputEl = ref<HTMLInputElement | null>(null)
 const router = useRouter()
 const { count: alertCount } = useNotifications()
 
-const links = [
-  { label: 'Purchase orders', to: '/make-and-trace/procurement/purchase-orders' },
-  { label: 'Receive delivery', to: '/make-and-trace/procurement/receive' },
-  { label: 'Quality workbench', to: '/make-and-trace/quality' },
-  { label: 'CRM pipeline', to: '/sell-and-settle/crm/pipeline' },
-  { label: 'Customer 360', to: '/sell-and-settle/crm/accounts/ACC-001' },
-  { label: 'Fulfillment', to: '/sell-and-settle/fulfillment' },
-  { label: 'Analytics', to: '/run-and-improve/analytics' },
-  { label: 'Audit explorer', to: '/admin/audit' },
-]
+const catalog = buildCommandIndex()
+const filtered = computed(() => filterCommandEntries(catalog, query.value))
 
-const filtered = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return links
-  return links.filter((l) => l.label.toLowerCase().includes(q))
+watch(filtered, () => {
+  active.value = 0
 })
 
-function go(to: string) {
+function go(entry: CommandEntry) {
   open.value = false
   query.value = ''
-  router.push(to)
+  router.push(entry.path)
 }
 
 function onKey(e: KeyboardEvent) {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     open.value = !open.value
+    if (open.value) nextTick(() => inputEl.value?.focus())
+    return
   }
-  if (e.key === 'Escape') open.value = false
+  if (!open.value) return
+  if (e.key === 'Escape') {
+    open.value = false
+    return
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    active.value = Math.min(active.value + 1, Math.max(filtered.value.length - 1, 0))
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    active.value = Math.max(active.value - 1, 0)
+  }
+  if (e.key === 'Enter') {
+    const hit = filtered.value[active.value]
+    if (hit) go(hit)
+  }
 }
 
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+watch(open, (v) => {
+  if (v) nextTick(() => inputEl.value?.focus())
+})
 </script>
 
 <template>
-  <header class="flex h-14 items-center justify-between border-b border-border bg-surface px-6">
+  <header class="flex h-12 items-center justify-between gap-4 border-b border-border bg-surface px-4 md:px-5">
     <button
-      class="flex w-full max-w-md items-center gap-2 rounded-md border border-border bg-canvas px-3 py-1.5 text-sm text-muted"
+      type="button"
+      class="flex w-full max-w-md items-center gap-2 rounded-md border border-border bg-canvas px-3 py-1.5 text-left text-sm text-muted hover:border-brand-gold/40"
       @click="open = true"
     >
-      <span>Search records, people, and lots</span>
-      <span class="ml-auto text-xs">⌘K</span>
+      <span class="truncate">Jump to pages, actions, workspaces…</span>
+      <kbd class="ml-auto rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] text-muted">⌘K</kbd>
     </button>
-    <div class="ml-4 flex items-center gap-4 text-sm text-muted">
+    <div class="flex shrink-0 items-center gap-3 text-sm text-muted">
       <ShellGlobalFilters />
-      <span class="hidden sm:inline">{{ new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }}</span>
-      <NuxtLink to="/run-and-improve/analytics/actions" class="rounded-md bg-secondary px-2 py-1 text-xs text-ink">{{ alertCount }} alerts</NuxtLink>
+      <span class="hidden tabular-nums lg:inline">{{ new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }}</span>
+      <NuxtLink
+        to="/run-and-improve/analytics/actions"
+        class="rounded-md border border-border bg-canvas px-2 py-1 text-xs text-ink hover:border-brand-gold/40"
+      >
+        {{ alertCount }} alerts
+      </NuxtLink>
     </div>
 
-    <div v-if="open" class="fixed inset-0 z-50 flex items-start justify-center bg-ink/30 pt-24" @click.self="open = false">
-      <div class="w-full max-w-lg rounded-xl border border-border bg-surface p-3 shadow-lg">
-        <UiInput v-model="query" placeholder="Jump to a workspace…" class="mb-2" />
-        <button
-          v-for="item in filtered"
-          :key="item.to"
-          class="flex w-full rounded-md px-3 py-2 text-left text-sm hover:bg-secondary"
-          @click="go(item.to)"
-        >
-          {{ item.label }}
-        </button>
+    <div
+      v-if="open"
+      class="fixed inset-0 z-50 flex items-start justify-center bg-ink/35 pt-[12vh] backdrop-blur-[1px]"
+      @click.self="open = false"
+    >
+      <div
+        class="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
+        role="dialog"
+        aria-label="Command palette"
+      >
+        <div class="border-b border-border p-3">
+          <input
+            ref="inputEl"
+            v-model="query"
+            type="search"
+            placeholder="Search pages and suggested actions…"
+            class="w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-ink outline-none ring-brand-gold/30 focus:ring-2"
+            autocomplete="off"
+          />
+        </div>
+        <ul class="max-h-[50vh] overflow-auto p-2">
+          <li v-if="!filtered.length" class="px-3 py-6 text-center text-sm text-muted">No matches</li>
+          <li v-for="(item, i) in filtered" :key="item.id">
+            <button
+              type="button"
+              class="flex w-full items-start gap-3 rounded-md px-3 py-2 text-left text-sm"
+              :class="i === active ? 'bg-secondary text-ink' : 'hover:bg-secondary/70'"
+              @mouseenter="active = i"
+              @click="go(item)"
+            >
+              <span
+                class="mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+                :class="item.kind === 'action' ? 'bg-brand-gold/15 text-brand-gold' : 'bg-secondary text-muted'"
+              >
+                {{ item.kind === 'action' ? 'Action' : 'Page' }}
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block font-medium text-ink">{{ item.label }}</span>
+                <span class="block truncate text-[11px] text-muted">{{ item.group }} · {{ item.path }}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+        <p class="border-t border-border px-3 py-2 text-[11px] text-muted">
+          ↑↓ navigate · Enter open · Esc close
+        </p>
       </div>
     </div>
   </header>
