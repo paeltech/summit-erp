@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { ADMIN_SECTION, NAV_JOURNEYS, type NavSection } from '~/utils/nav'
 import { iconForPath } from '~/utils/icons'
 
@@ -59,6 +60,22 @@ function childActive(to: string, siblings: { to: string }[]) {
 }
 
 const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-150'
+
+/** Active leaf / section — soft wine wash, no left rail. */
+function activeClass(active: boolean, expanded = false) {
+  if (active) {
+    return 'bg-accent font-semibold text-wine-red-blend'
+  }
+  if (expanded) {
+    return 'bg-accent/55 font-medium text-ink'
+  }
+  return 'text-ink/75 hover:bg-shell hover:text-ink'
+}
+
+function iconClass(active: boolean, expanded = false) {
+  if (active || expanded) return 'size-3.5 shrink-0 text-wine-red-blend'
+  return 'size-3.5 shrink-0 text-muted'
+}
 </script>
 
 <template>
@@ -77,15 +94,9 @@ const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors d
     <nav class="flex-1 space-y-3 overflow-y-auto px-2 py-3">
       <NuxtLink
         to="/"
-        :class="[
-          linkBase,
-          'flex items-center gap-2',
-          route.path === '/'
-            ? 'bg-shell font-semibold text-ink'
-            : 'text-ink/75 hover:bg-shell hover:text-ink',
-        ]"
+        :class="[linkBase, 'flex items-center gap-2', activeClass(route.path === '/')]"
       >
-        <DomainIcon name="home" class="size-3.5 shrink-0 opacity-80" />
+        <DomainIcon name="home" :class="iconClass(route.path === '/')" />
         Home
       </NuxtLink>
 
@@ -101,31 +112,45 @@ const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors d
                 :class="[
                   linkBase,
                   'flex min-w-0 flex-1 items-center gap-2',
-                  isActive(section.to)
-                    ? 'bg-shell font-semibold text-ink'
-                    : 'text-ink/75 hover:bg-shell hover:text-ink',
+                  activeClass(isActive(section.to), !!open[sectionKey(section)] && !!section.children?.length),
                 ]"
               >
-                <DomainIcon :name="iconForPath(section.to)" class="size-3.5 shrink-0 opacity-80" />
+                <DomainIcon
+                  :name="iconForPath(section.to)"
+                  :class="iconClass(isActive(section.to), !!open[sectionKey(section)] && !!section.children?.length)"
+                />
                 <span class="truncate">{{ section.label }}</span>
               </NuxtLink>
               <button
                 v-if="section.children?.length"
                 type="button"
-                class="rounded-md px-1.5 py-1 text-muted transition hover:bg-shell hover:text-ink"
+                class="inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors"
+                :class="
+                  open[sectionKey(section)]
+                    ? 'text-wine-red-blend hover:bg-accent'
+                    : 'text-muted hover:bg-shell hover:text-ink'
+                "
                 :aria-expanded="!!open[sectionKey(section)]"
                 :aria-label="`Toggle ${section.label} sub-pages`"
                 @click="toggle(section)"
               >
-                <span
-                  class="inline-block text-[10px] transition-transform duration-150"
-                  :class="open[sectionKey(section)] ? 'rotate-90' : ''"
-                >▸</span>
+                <ChevronDown
+                  v-if="open[sectionKey(section)]"
+                  class="size-[18px]"
+                  :stroke-width="2.25"
+                  aria-hidden="true"
+                />
+                <ChevronRight
+                  v-else
+                  class="size-[18px]"
+                  :stroke-width="2.25"
+                  aria-hidden="true"
+                />
               </button>
             </div>
             <div
               v-if="section.children?.length && open[sectionKey(section)]"
-              class="ml-2 space-y-0.5 border-l border-border py-0.5 pl-2"
+              class="ml-2 space-y-0.5 border-l border-border/80 py-0.5 pl-2"
             >
               <NuxtLink
                 v-for="child in section.children"
@@ -135,7 +160,7 @@ const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors d
                   linkBase,
                   'text-[12px]',
                   childActive(child.to, section.children)
-                    ? 'bg-secondary font-semibold text-ink'
+                    ? 'bg-accent font-semibold text-wine-red-blend'
                     : 'text-muted hover:bg-shell hover:text-ink',
                 ]"
               >
@@ -154,28 +179,39 @@ const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors d
             :class="[
               linkBase,
               'flex min-w-0 flex-1 items-center gap-2',
-              isActive('/admin')
-                ? 'bg-shell font-semibold text-ink'
-                : 'text-ink/75 hover:bg-shell hover:text-ink',
+              activeClass(isActive('/admin'), !!open[ADMIN_SECTION.to]),
             ]"
           >
-            <DomainIcon name="admin" class="size-3.5 shrink-0 opacity-80" />
+            <DomainIcon name="admin" :class="iconClass(isActive('/admin'), !!open[ADMIN_SECTION.to])" />
             <span class="truncate">{{ ADMIN_SECTION.label }}</span>
           </NuxtLink>
           <button
             type="button"
-            class="rounded-md px-1.5 py-1 text-muted transition hover:bg-shell hover:text-ink"
+            class="inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors"
+            :class="
+              open[ADMIN_SECTION.to]
+                ? 'text-wine-red-blend hover:bg-accent'
+                : 'text-muted hover:bg-shell hover:text-ink'
+            "
             :aria-expanded="!!open[ADMIN_SECTION.to]"
             aria-label="Toggle Administration sub-pages"
             @click="toggle(ADMIN_SECTION)"
           >
-            <span
-              class="inline-block text-[10px] transition-transform duration-150"
-              :class="open[ADMIN_SECTION.to] ? 'rotate-90' : ''"
-            >▸</span>
+            <ChevronDown
+              v-if="open[ADMIN_SECTION.to]"
+              class="size-[18px]"
+              :stroke-width="2.25"
+              aria-hidden="true"
+            />
+            <ChevronRight
+              v-else
+              class="size-[18px]"
+              :stroke-width="2.25"
+              aria-hidden="true"
+            />
           </button>
         </div>
-        <div v-if="open[ADMIN_SECTION.to]" class="ml-2 space-y-0.5 border-l border-border py-0.5 pl-2">
+        <div v-if="open[ADMIN_SECTION.to]" class="ml-2 space-y-0.5 border-l border-border/80 py-0.5 pl-2">
           <NuxtLink
             v-for="child in ADMIN_SECTION.children"
             :key="child.to"
@@ -184,7 +220,7 @@ const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors d
               linkBase,
               'text-[12px]',
               childActive(child.to, ADMIN_SECTION.children || [])
-                ? 'bg-secondary font-semibold text-ink'
+                ? 'bg-accent font-semibold text-wine-red-blend'
                 : 'text-muted hover:bg-shell hover:text-ink',
             ]"
           >
