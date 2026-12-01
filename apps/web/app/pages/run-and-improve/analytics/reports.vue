@@ -53,6 +53,10 @@ const reports = computed(() =>
           title="Inbound volume (L)"
           metric-id="inbound-volume"
           href="/make-and-trace/procurement/receipts"
+          x-axis-label="Receipt date"
+          y-axis-label="Volume"
+          unit="L"
+          :range="filters.range"
           :data="data.inboundChart"
         />
         <ChartsSummitDonutChart

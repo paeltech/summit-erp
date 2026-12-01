@@ -8,6 +8,9 @@ export const CHART_PALETTE = [
   '#3d1819', // noir / deep burgundy
 ] as const
 
+/** Single-series / brand fill — never invent per-page one-offs. */
+export const BRAND_SERIES_COLOR = CHART_PALETTE[0]!
+
 export const QC_STATUS_COLORS: Record<string, string> = {
   Released: '#1f6b5a',
   'Partially Released': '#8f6b28',
@@ -15,6 +18,22 @@ export const QC_STATUS_COLORS: Record<string, string> = {
   Rejected: '#6b1e23',
   Unknown: '#5b6570',
 }
+
+/**
+ * Shared bar-family geometry so single-series and grouped date bars read as one system.
+ * Grouped clusters stay narrower per series; single-series bars share the same max width band.
+ */
+export const BAR_GEOMETRY = {
+  height: 168,
+  /** Max width (px) for a single-series bar */
+  singleMaxWidthPx: 28,
+  /** Max width (px) per bar inside a grouped cluster */
+  groupedBarMaxWidthPx: 14,
+  /** Min width (px) per grouped series bar */
+  groupedBarMinWidthPx: 8,
+  /** Max stacked column width */
+  stackedMaxWidthPx: 28,
+} as const
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
@@ -67,7 +86,13 @@ export function parseChartDate(raw: string): Date | null {
 }
 
 /**
- * Human X-axis labels: `Oct 10`, `Mon`/`Tue` (7d), or `Jan` (wide month span).
+ * Human X-axis labels driven by the shared global date filter (same rule on every chart).
+ *
+ * Rule (range-first — never weekday-only vs month-day mismatch across sibling charts):
+ * - `7d` (or inferred ≤14d span): `Mon 26`
+ * - `30d` (or mid spans): `Oct 26`
+ * - `90d` / `all` (or ≥60d with ≥3 months): `Oct`
+ *
  * Non-dates (Qualify, Open, …) pass through unchanged.
  */
 export function formatChartAxisLabel(
@@ -80,19 +105,75 @@ export function formatChartAxisLabel(
   const siblings = (opts?.allLabels || [])
     .map(parseChartDate)
     .filter((x): x is Date => Boolean(x))
-  const rangeHint = (opts?.range || '').toLowerCase()
+  const mode = resolveDateTickMode(opts?.range, siblings)
 
-  if (rangeHint === '7d' || (siblings.length >= 2 && spanDays(siblings) <= 10)) {
-    return WEEKDAYS[d.getDay()]!
+  if (mode === 'weekday-day') {
+    return `${WEEKDAYS[d.getDay()]} ${d.getDate()}`
   }
-  if (
-    rangeHint === '90d' ||
-    rangeHint === 'all' ||
-    (siblings.length >= 2 && spanDays(siblings) >= 60 && distinctMonths(siblings) >= 3)
-  ) {
+  if (mode === 'month') {
     return MONTHS[d.getMonth()]!
   }
   return `${MONTHS[d.getMonth()]} ${d.getDate()}`
+}
+
+export type DateTickMode = 'weekday-day' | 'month-day' | 'month'
+
+/** Prefer explicit workspace range so every chart sharing the filter matches. */
+export function resolveDateTickMode(
+  range?: string,
+  siblings: Date[] = [],
+): DateTickMode {
+  const rangeHint = (range || '').toLowerCase()
+  if (rangeHint === '7d') return 'weekday-day'
+  if (rangeHint === '30d') return 'month-day'
+  if (rangeHint === '90d' || rangeHint === 'all') return 'month'
+
+  // No range prop — infer from sibling dates only (same labels → same mode).
+  if (siblings.length >= 2) {
+    const days = spanDays(siblings)
+    if (days <= 14) return 'weekday-day'
+    if (days >= 60 && distinctMonths(siblings) >= 3) return 'month'
+  }
+  return 'month-day'
+}
+
+/** True when most labels parse as dates (time-series axis). */
+export function isDateAxis(labels: string[]): boolean {
+  if (!labels.length) return false
+  const dated = labels.filter((l) => Boolean(parseChartDate(l))).length
+  return dated >= Math.ceil(labels.length * 0.8)
+}
+
+/**
+ * On-bar value labels: single-series only, and only when density stays readable (≤8 cats).
+ * Grouped multi-series never get on-bar numbers — tooltips + legend carry values.
+ */
+export function shouldShowBarValueLabels(categoryCount: number, seriesCount = 1): boolean {
+  return seriesCount === 1 && categoryCount > 0 && categoryCount <= 8
+}
+
+/**
+ * Fill colors for a single-series bar chart.
+ * Date axes → brand monochrome. Semantic multi-color payloads (QC, stages) keep their colors.
+ * Otherwise categorical palette by index.
+ */
+export function resolveSingleSeriesBarColors(
+  points: { label: string; color?: string }[],
+): string[] {
+  if (!points.length) return []
+  const labels = points.map((p) => p.label)
+  if (isDateAxis(labels)) {
+    return points.map(() => BRAND_SERIES_COLOR)
+  }
+  const provided = points.map((p) => p.color).filter((c): c is string => Boolean(c))
+  const unique = new Set(provided)
+  if (provided.length === points.length && unique.size > 1) {
+    return points.map((p) => p.color!)
+  }
+  if (provided.length === points.length && unique.size === 1) {
+    return points.map(() => provided[0]!)
+  }
+  return points.map((p, i) => p.color || paletteColor(i))
 }
 
 function spanDays(dates: Date[]): number {

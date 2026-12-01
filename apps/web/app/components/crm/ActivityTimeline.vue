@@ -15,9 +15,8 @@ defineProps<{
     <div
       v-for="activity in activities"
       :key="activity.id"
-      class="relative flex gap-3 rounded-lg border border-border bg-card p-3 pl-4"
+      class="flex gap-3 rounded-lg border border-border bg-card p-3"
     >
-      <div class="absolute left-0 top-0 h-full w-1 rounded-l-lg bg-brand-gold/70" />
       <div class="flex-1">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs uppercase text-muted">{{ activity.type }}</span>

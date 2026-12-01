@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {
+  BAR_GEOMETRY,
   chartTicks,
   formatChartAxisLabel,
   formatChartTick,
   insightGroupedLead,
   niceCeil,
+  shouldShowBarValueLabels,
 } from '../../../lib/chart-format'
 
 export type GroupedSeries = {
@@ -37,7 +39,7 @@ const props = withDefaults(
   },
 )
 
-const CHART_H = 168
+const CHART_H = BAR_GEOMETRY.height
 
 type TipState = {
   x: number
@@ -86,6 +88,10 @@ const domainMax = computed(() => {
 })
 
 const ticks = computed(() => chartTicks(domainMax.value))
+const seriesCount = computed(() => Math.max(activeSeries.value.length, 1))
+const showValueLabels = computed(() =>
+  shouldShowBarValueLabels(props.categories.length, seriesCount.value),
+)
 const autoInsight = computed(
   () => props.insight || (hasData.value ? insightGroupedLead(activeSeries.value, props.unit) : ''),
 )
@@ -174,15 +180,18 @@ function hideTip() {
               <div v-for="i in 3" :key="i" class="border-t border-border/70" :class="i === 3 ? '' : 'border-dashed'" />
             </div>
 
-            <div v-if="mode === 'stacked'" class="relative flex h-full items-end gap-2 px-1">
+            <div v-if="mode === 'stacked'" class="relative flex h-full items-end gap-2.5 px-1">
               <div
                 v-for="(cat, catIdx) in categories"
                 :key="cat"
-                class="flex h-full min-w-[2.25rem] flex-1 flex-col items-center justify-end"
+                class="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
                 @mousemove="showCategoryTip($event, catIdx)"
                 @mouseleave="hideTip"
               >
-                <div class="flex w-full max-w-[48px] flex-col-reverse overflow-hidden rounded-t-md">
+                <div
+                  class="flex w-full flex-col-reverse overflow-hidden rounded-t-md"
+                  :style="{ maxWidth: `${BAR_GEOMETRY.stackedMaxWidthPx}px` }"
+                >
                   <div
                     v-for="seg in stackSegments(catIdx)"
                     :key="`${cat}-${seg.id}`"
@@ -197,28 +206,35 @@ function hideTip() {
               <div
                 v-for="(cat, catIdx) in categories"
                 :key="cat"
-                class="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5"
+                class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
                 @mousemove="showCategoryTip($event, catIdx)"
                 @mouseleave="hideTip"
               >
-                <div
-                  v-for="s in activeSeries"
-                  :key="`${cat}-${s.id}`"
-                  class="min-w-[7px] flex-1 rounded-t-sm"
-                  :style="{
-                    height: `${barHeight(s.values[catIdx] || 0)}px`,
-                    backgroundColor: s.color,
-                    maxWidth: '16px',
-                  }"
-                />
+                <span
+                  v-if="showValueLabels && activeSeries[0]"
+                  class="text-[10px] font-semibold tabular-nums text-ink"
+                >{{ formatChartTick(activeSeries[0].values[catIdx] || 0) }}</span>
+                <div class="flex w-full items-end justify-center gap-0.5">
+                  <div
+                    v-for="s in activeSeries"
+                    :key="`${cat}-${s.id}`"
+                    class="flex-1 rounded-t-sm"
+                    :style="{
+                      height: `${barHeight(s.values[catIdx] || 0)}px`,
+                      backgroundColor: s.color,
+                      minWidth: `${BAR_GEOMETRY.groupedBarMinWidthPx}px`,
+                      maxWidth: `${BAR_GEOMETRY.groupedBarMaxWidthPx}px`,
+                    }"
+                  />
+                </div>
               </div>
             </div>
           </div>
-          <div class="mt-2 flex gap-2 border-t border-border pt-2">
+          <div class="mt-2 flex gap-2.5 border-t border-border pt-2">
             <span
               v-for="(label, i) in axisLabels"
               :key="`x-${categories[i]}`"
-              class="min-w-[2.25rem] flex-1 truncate text-center text-[11px] font-medium text-ink"
+              class="min-w-0 flex-1 truncate text-center text-[11px] font-medium text-ink"
               :title="categories[i]"
             >
               {{ label }}

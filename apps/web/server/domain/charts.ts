@@ -250,7 +250,8 @@ export function inboundVolumeSeries(
     .map(([label, value]) => ({
       label: axisDay(label),
       value,
-      color: value ? paletteColor(0) : paletteColor(3),
+      // Date-axis single series → brand monochrome (UI also enforces via resolveSingleSeriesBarColors)
+      color: paletteColor(0),
     }))
 }
 
