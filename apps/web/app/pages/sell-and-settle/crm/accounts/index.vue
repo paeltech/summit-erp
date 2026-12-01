@@ -27,6 +27,19 @@ const accountFields = [
   <div class="space-y-6">
     <DomainPageHeader title="Accounts" subtitle="Key accounts with open pipeline and credit posture.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          :status-options="[{ id: 'Active', label: 'Active' }, { id: 'Inactive', label: 'Inactive' }]"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
         <DomainEntityCrudPanel
           resource="accounts"
@@ -38,20 +51,6 @@ const accountFields = [
         />
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      :status-options="[{ id: 'Active', label: 'Active' }, { id: 'Inactive', label: 'Inactive' }]"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       {{ error.message }}
     </div>

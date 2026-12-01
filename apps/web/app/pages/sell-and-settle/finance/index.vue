@@ -43,24 +43,23 @@ const statusMix = computed(() => {
       subtitle="Aging and mix first — then clear overdue and open balances."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          :status-options="[{ id: 'Open', label: 'Open' }, { id: 'Partial', label: 'Partial' }, { id: 'Paid', label: 'Paid' }, { id: 'Overdue', label: 'Overdue' }]"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/sell-and-settle/finance/payments"><UiButton size="sm">Record payment</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      :status-options="[{ id: 'Open', label: 'Open' }, { id: 'Partial', label: 'Partial' }, { id: 'Paid', label: 'Paid' }, { id: 'Overdue', label: 'Overdue' }]"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load finance. {{ error.message }}

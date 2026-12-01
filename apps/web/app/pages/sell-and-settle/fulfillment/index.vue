@@ -57,24 +57,23 @@ const decisions = computed(() => {
       subtitle="Order/shipment mix first — then pick, dispatch, and in-transit exceptions."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          :status-options="[{ id: 'Approved', label: 'Approved' }, { id: 'Reserved', label: 'Reserved' }, { id: 'Picked', label: 'Picked' }, { id: 'In transit', label: 'In transit' }, { id: 'Delivered', label: 'Delivered' }]"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/sell-and-settle/fulfillment/pick"><UiButton size="sm">Shop-floor pick</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      :status-options="[{ id: 'Approved', label: 'Approved' }, { id: 'Reserved', label: 'Reserved' }, { id: 'Picked', label: 'Picked' }, { id: 'In transit', label: 'In transit' }, { id: 'Delivered', label: 'Delivered' }]"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load fulfillment. {{ error.message }}

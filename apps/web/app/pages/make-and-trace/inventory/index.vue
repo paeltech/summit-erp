@@ -67,25 +67,24 @@ const qcMix = computed(() => {
       subtitle="Utilization and QC posture first — then clear CIP and hold blockers."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="make"
+          hide-globals
+          :filters="filters"
+          :categories="config?.productCategories"
+          :qc-statuses="config?.qcStatuses"
+          @update:family="setFilter('family', $event)"
+          @update:supplier-id="setFilter('supplierId', $event)"
+          @update:qc-status="setFilter('qcStatus', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/make-and-trace/inventory/transfer"><UiButton variant="outline" size="sm">Transfer</UiButton></NuxtLink>
         <NuxtLink to="/make-and-trace/inventory/products"><UiButton variant="outline" size="sm">Products</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="make"
-      hide-globals
-      :filters="filters"
-      :categories="config?.productCategories"
-      :qc-statuses="config?.qcStatuses"
-      @update:family="setFilter('family', $event)"
-      @update:supplier-id="setFilter('supplierId', $event)"
-      @update:qc-status="setFilter('qcStatus', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load inventory. {{ error.message }}

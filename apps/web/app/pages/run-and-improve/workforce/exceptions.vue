@@ -18,23 +18,22 @@ const { data, pending, error, refresh: refreshData } = await useAsyncData(
   <div class="space-y-6">
     <DomainPageHeader title="Attendance exceptions" subtitle="Pending and resolved attendance issues.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="run"
+          hide-globals
+          :filters="filters"
+          :departments="config?.departments"
+          :priorities="config?.priorities"
+          :status-options="[{ id: 'Pending', label: 'Pending' }, { id: 'Resolved', label: 'Resolved' }]"
+          @update:department="setFilter('department', $event)"
+          @update:priority="setFilter('priority', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="run"
-      hide-globals
-      :filters="filters"
-      :departments="config?.departments"
-      :priorities="config?.priorities"
-      :status-options="[{ id: 'Pending', label: 'Pending' }, { id: 'Resolved', label: 'Resolved' }]"
-      @update:department="setFilter('department', $event)"
-      @update:priority="setFilter('priority', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <DomainDataTable

@@ -30,21 +30,20 @@ const reports = computed(() =>
       subtitle="Cross-journey report views and metric-backed catalog with source navigation."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="run"
+          hide-globals
+          :filters="filters"
+          :departments="config?.departments"
+          :priorities="config?.priorities"
+          :show-search="false"
+          @update:department="setFilter('department', $event)"
+          @update:priority="setFilter('priority', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="run"
-      hide-globals
-      :filters="filters"
-      :departments="config?.departments"
-      :priorities="config?.priorities"
-      :show-search="false"
-      @update:department="setFilter('department', $event)"
-      @update:priority="setFilter('priority', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <template v-else-if="data">

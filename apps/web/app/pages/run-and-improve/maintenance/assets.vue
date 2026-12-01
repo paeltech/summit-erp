@@ -24,6 +24,19 @@ const assetFields = [
   <div class="space-y-6">
     <DomainPageHeader title="Assets" subtitle="Equipment register for the Moshi plant floor.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="run"
+          hide-globals
+          :filters="filters"
+          :departments="config?.departments"
+          :priorities="config?.priorities"
+          :status-options="[{ id: 'Available', label: 'Available' }, { id: 'In maintenance', label: 'In maintenance' }]"
+          @update:department="setFilter('department', $event)"
+          @update:priority="setFilter('priority', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
         <DomainEntityCrudPanel
           resource="assets"
@@ -35,20 +48,6 @@ const assetFields = [
         />
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="run"
-      hide-globals
-      :filters="filters"
-      :departments="config?.departments"
-      :priorities="config?.priorities"
-      :status-options="[{ id: 'Available', label: 'Available' }, { id: 'In maintenance', label: 'In maintenance' }]"
-      @update:department="setFilter('department', $event)"
-      @update:priority="setFilter('priority', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <DomainDataTable

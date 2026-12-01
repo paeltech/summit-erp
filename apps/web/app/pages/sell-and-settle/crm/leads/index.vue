@@ -26,6 +26,19 @@ const leadFields = [
   <div class="space-y-6">
     <DomainPageHeader title="Leads" subtitle="Pre-account demand with source attribution.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          :status-options="[{ id: 'New', label: 'New' }, { id: 'Contacted', label: 'Contacted' }, { id: 'Qualified', label: 'Qualified' }, { id: 'Converted', label: 'Converted' }]"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
         <DomainEntityCrudPanel
           resource="leads"
@@ -40,20 +53,6 @@ const leadFields = [
         </NuxtLink>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      :status-options="[{ id: 'New', label: 'New' }, { id: 'Contacted', label: 'Contacted' }, { id: 'Qualified', label: 'Qualified' }, { id: 'Converted', label: 'Converted' }]"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <DomainDataTable
       v-else-if="data"

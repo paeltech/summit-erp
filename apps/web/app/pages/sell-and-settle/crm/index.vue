@@ -46,22 +46,21 @@ const decisions = computed(() => {
       subtitle="Pipeline health and overdue work — act on follow-ups before browsing master data."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          :show-search="false"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/sell-and-settle/crm/pipeline"><UiButton size="sm">Pipeline board</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      :show-search="false"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load CRM. {{ error.message }}
       <UiButton class="ml-3" size="sm" variant="secondary" @click="refresh()">Retry</UiButton>

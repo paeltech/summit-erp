@@ -51,22 +51,21 @@ const exceptionMix = computed(() => {
       subtitle="Headcount mix and attendance exceptions — resolve pending issues before browsing the roster."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="run"
+          hide-globals
+          :filters="filters"
+          :departments="config?.departments"
+          :priorities="config?.priorities"
+          :show-search="false"
+          @update:department="setFilter('department', $event)"
+          @update:priority="setFilter('priority', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
         <NuxtLink to="/run-and-improve/workforce/exceptions"><UiButton size="sm">Exceptions</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="run"
-      hide-globals
-      :filters="filters"
-      :departments="config?.departments"
-      :priorities="config?.priorities"
-      :show-search="false"
-      @update:department="setFilter('department', $event)"
-      @update:priority="setFilter('priority', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <template v-else-if="data">

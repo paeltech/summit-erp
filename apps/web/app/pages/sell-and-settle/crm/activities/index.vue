@@ -34,23 +34,22 @@ async function logActivity() {
   <div class="space-y-6">
     <DomainPageHeader title="Activities" subtitle="Calls, meetings, and tasks with overdue visibility.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          :status-options="[{ id: 'Open', label: 'Open' }, { id: 'Overdue', label: 'Overdue' }, { id: 'Done', label: 'Done' }]"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      :status-options="[{ id: 'Open', label: 'Open' }, { id: 'Overdue', label: 'Overdue' }, { id: 'Done', label: 'Done' }]"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <template v-else-if="data">
       <ChartsSummitBarChart

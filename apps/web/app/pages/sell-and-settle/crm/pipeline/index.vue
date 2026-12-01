@@ -20,6 +20,18 @@ const boardStages = ['Qualify', 'Proposal', 'Negotiation']
   <div class="space-y-6">
     <DomainPageHeader title="Pipeline" subtitle="Stage-weighted opportunities with drill-down to accounts.">
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="sell"
+          hide-globals
+          :filters="filters"
+          :regions="config?.crmRegions"
+          :account-types="config?.accountTypes"
+          @update:region="setFilter('region', $event)"
+          @update:account-type="setFilter('accountType', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
         <div class="inline-flex rounded-lg border border-border bg-secondary p-1">
           <button
@@ -41,19 +53,6 @@ const boardStages = ['Qualify', 'Proposal', 'Negotiation']
         </div>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="sell"
-      hide-globals
-      :filters="filters"
-      :regions="config?.crmRegions"
-      :account-types="config?.accountTypes"
-      @update:region="setFilter('region', $event)"
-      @update:account-type="setFilter('accountType', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <template v-else-if="data">
       <div class="grid gap-4 lg:grid-cols-2">

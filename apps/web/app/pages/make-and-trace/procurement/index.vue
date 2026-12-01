@@ -33,25 +33,24 @@ const decisions = computed(() =>
       subtitle="Decide where spend and inbound are drifting — then clear receiving exceptions."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="make"
+          hide-globals
+          :filters="filters"
+          :suppliers="data?.suppliers"
+          :categories="config?.procurementCategories"
+          :qc-statuses="config?.qcStatuses"
+          @update:family="setFilter('family', $event)"
+          @update:supplier-id="setFilter('supplierId', $event)"
+          @update:qc-status="setFilter('qcStatus', $event)"
+          @update:q="setFilter('q', $event)"
+          @update:status="setFilter('status', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/make-and-trace/procurement/requisitions/new"><UiButton size="sm">New requisition</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-    <DomainWorkspaceFilters
-      scope="make"
-      hide-globals
-      :filters="filters"
-      :suppliers="data?.suppliers"
-      :categories="config?.procurementCategories"
-      :qc-statuses="config?.qcStatuses"
-      @update:family="setFilter('family', $event)"
-      @update:supplier-id="setFilter('supplierId', $event)"
-      @update:qc-status="setFilter('qcStatus', $event)"
-      @update:q="setFilter('q', $event)"
-      @update:status="setFilter('status', $event)"
-      @reset="resetFilters()"
-    />
-
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load procurement. {{ error.message }}
       <UiButton class="ml-3" size="sm" variant="secondary" @click="refresh()">Retry</UiButton>

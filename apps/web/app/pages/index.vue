@@ -59,18 +59,17 @@ const assistActions = computed(() =>
         : 'Exception-first view of plant health — charts first, then situations that need a call.'"
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="home"
+          hide-globals
+          :filters="filters"
+          :facilities="data?.facilities"
+          @update:lens="setFilter('lens', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshHome()">Refresh</UiButton>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="home"
-      hide-globals
-      :filters="filters"
-      :facilities="data?.facilities"
-      @update:lens="setFilter('lens', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-lg border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load the executive workspace. {{ error.message }}

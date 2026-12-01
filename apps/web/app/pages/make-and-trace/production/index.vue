@@ -40,24 +40,23 @@ const statusMix = computed(() => {
       subtitle="Output trends and open work orders that need release or shop-floor execution."
     >
       <template #actions>
+        <DomainWorkspaceFilters
+          scope="make"
+          hide-globals
+          :filters="filters"
+          :categories="config?.productCategories"
+          :qc-statuses="config?.qcStatuses"
+          :show-search="false"
+          @update:family="setFilter('family', $event)"
+          @update:supplier-id="setFilter('supplierId', $event)"
+          @update:qc-status="setFilter('qcStatus', $event)"
+          @reset="resetFilters()"
+        />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <NuxtLink to="/make-and-trace/production/definitions"><UiButton variant="outline" size="sm">Definitions</UiButton></NuxtLink>
         <NuxtLink to="/make-and-trace/production/execute"><UiButton size="sm">Shop-floor execute</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
-
-    <DomainWorkspaceFilters
-      scope="make"
-      hide-globals
-      :filters="filters"
-      :categories="config?.productCategories"
-      :qc-statuses="config?.qcStatuses"
-      :show-search="false"
-      @update:family="setFilter('family', $event)"
-      @update:supplier-id="setFilter('supplierId', $event)"
-      @update:qc-status="setFilter('qcStatus', $event)"
-      @reset="resetFilters()"
-    />
 
     <div v-if="error" class="rounded-xl border border-destructive/30 bg-status-danger-bg p-4 text-sm text-status-danger-fg">
       Could not load production. {{ error.message }}
