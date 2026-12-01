@@ -79,7 +79,7 @@ const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors d
         :class="[
           linkBase,
           route.path === '/'
-            ? 'nav-active-rail bg-shell font-semibold text-ink'
+            ? 'bg-shell font-semibold text-ink'
             : 'text-ink/75 hover:bg-shell hover:text-ink',
         ]"
       >
@@ -99,7 +99,7 @@ const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors d
                   linkBase,
                   'min-w-0 flex-1',
                   isActive(section.to)
-                    ? 'nav-active-rail bg-shell font-semibold text-ink'
+                    ? 'bg-shell font-semibold text-ink'
                     : 'text-ink/75 hover:bg-shell hover:text-ink',
                 ]"
               >
@@ -151,7 +151,7 @@ const linkBase = 'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors d
               linkBase,
               'min-w-0 flex-1',
               isActive('/admin')
-                ? 'nav-active-rail bg-shell font-semibold text-ink'
+                ? 'bg-shell font-semibold text-ink'
                 : 'text-ink/75 hover:bg-shell hover:text-ink',
             ]"
           >

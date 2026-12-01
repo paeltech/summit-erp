@@ -54,8 +54,8 @@
   --color-status-review-fg: #6a4a16;
   --color-shell: #f7f8fa;
   --color-rail: #ffffff;
-  --font-sans: "Source Sans 3", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Syne", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", "Codec Pro", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "DM Sans", "Codec Pro", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
@@ -91,10 +91,6 @@
 
   .shell-enter {
     animation: summit-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .nav-active-rail {
-    box-shadow: inset 3px 0 0 var(--color-brand-gold);
   }
 
   .assist-row {
