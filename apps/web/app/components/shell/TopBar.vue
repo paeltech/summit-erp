@@ -56,21 +56,21 @@ watch(open, (v) => {
 </script>
 
 <template>
-  <header class="flex h-12 items-center justify-between gap-4 border-b border-border bg-surface px-4 md:px-5">
+  <header class="flex h-12 items-center justify-between gap-3 border-b border-border bg-surface px-3 md:px-4">
     <button
       type="button"
-      class="flex w-full max-w-md items-center gap-2 rounded-md border border-border bg-canvas px-3 py-1.5 text-left text-sm text-muted hover:border-brand-gold/40"
+      class="flex h-8 w-full max-w-md items-center gap-2 rounded-md border border-border bg-shell px-2.5 text-left text-[13px] text-muted transition hover:border-brand-gold/40 hover:text-ink"
       @click="open = true"
     >
       <span class="truncate">Jump to pages, actions, workspaces…</span>
-      <kbd class="ml-auto rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] text-muted">⌘K</kbd>
+      <kbd class="ml-auto rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted">⌘K</kbd>
     </button>
-    <div class="flex shrink-0 items-center gap-3 text-sm text-muted">
+    <div class="flex shrink-0 items-center gap-2.5 text-[13px] text-muted">
       <ShellGlobalFilters />
       <span class="hidden tabular-nums lg:inline">{{ new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }}</span>
       <NuxtLink
         to="/run-and-improve/analytics/actions"
-        class="rounded-md border border-border bg-canvas px-2 py-1 text-xs text-ink hover:border-brand-gold/40"
+        class="inline-flex h-8 items-center rounded-md border border-border bg-shell px-2.5 text-xs font-semibold text-ink transition hover:border-brand-gold/40"
       >
         {{ alertCount }} alerts
       </NuxtLink>
@@ -78,42 +78,42 @@ watch(open, (v) => {
 
     <div
       v-if="open"
-      class="fixed inset-0 z-50 flex items-start justify-center bg-ink/35 pt-[12vh] backdrop-blur-[1px]"
+      class="fixed inset-0 z-50 flex items-start justify-center bg-ink/40 pt-[11vh] backdrop-blur-[2px]"
       @click.self="open = false"
     >
       <div
-        class="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
+        class="w-full max-w-xl overflow-hidden rounded-lg border border-border bg-surface shadow-xl shell-enter"
         role="dialog"
         aria-label="Command palette"
       >
-        <div class="border-b border-border p-3">
+        <div class="border-b border-border p-2.5">
           <input
             ref="inputEl"
             v-model="query"
             type="search"
             placeholder="Search pages and suggested actions…"
-            class="w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-ink outline-none ring-brand-gold/30 focus:ring-2"
+            class="h-10 w-full rounded-md border border-border bg-shell px-3 text-sm text-ink outline-none ring-brand-gold/25 focus:ring-2"
             autocomplete="off"
           />
         </div>
-        <ul class="max-h-[50vh] overflow-auto p-2">
+        <ul class="max-h-[50vh] overflow-auto p-1.5">
           <li v-if="!filtered.length" class="px-3 py-6 text-center text-sm text-muted">No matches</li>
           <li v-for="(item, i) in filtered" :key="item.id">
             <button
               type="button"
-              class="flex w-full items-start gap-3 rounded-md px-3 py-2 text-left text-sm"
-              :class="i === active ? 'bg-secondary text-ink' : 'hover:bg-secondary/70'"
+              class="flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left text-sm transition-colors"
+              :class="i === active ? 'bg-secondary text-ink' : 'hover:bg-shell'"
               @mouseenter="active = i"
               @click="go(item)"
             >
               <span
-                class="mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
-                :class="item.kind === 'action' ? 'bg-brand-gold/15 text-brand-gold' : 'bg-secondary text-muted'"
+                class="mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                :class="item.kind === 'action' ? 'bg-accent text-accent-foreground' : 'bg-secondary text-muted'"
               >
                 {{ item.kind === 'action' ? 'Action' : 'Page' }}
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block font-medium text-ink">{{ item.label }}</span>
+                <span class="block font-semibold text-ink">{{ item.label }}</span>
                 <span class="block truncate text-[11px] text-muted">{{ item.group }} · {{ item.path }}</span>
               </span>
             </button>

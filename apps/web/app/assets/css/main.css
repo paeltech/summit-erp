@@ -1,58 +1,67 @@
 @import "tailwindcss";
 
+/*
+  Summit visual system — modern ops shell with wine-estate identity.
+  Cool stone surfaces (not warm cream brochure). Gold + noir as brand signals.
+  Avoid: purple gradients, terracotta-on-cream, glow soup, Inter/Roboto defaults.
+*/
 @theme inline {
-  --color-canvas: #f7efe2;
+  --color-canvas: #eef1f4;
   --color-surface: #ffffff;
   --color-background: var(--color-canvas);
-  --color-foreground: #1b1915;
-  --color-ink: #1b1915;
-  --color-muted: #6c6255;
-  --color-muted-foreground: #6c6255;
-  --color-line: #e2d8c8;
-  --color-border: #e2d8c8;
-  --color-input: #c7baa4;
-  --color-ring: #b78c35;
-  --color-primary: #1b1915;
+  --color-foreground: #14181d;
+  --color-ink: #14181d;
+  --color-muted: #5b6570;
+  --color-muted-foreground: #5b6570;
+  --color-line: #d7dde4;
+  --color-border: #d7dde4;
+  --color-input: #b8c0ca;
+  --color-ring: #8f6b28;
+  --color-primary: #1a1214;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #f1e7d6;
-  --color-secondary-foreground: #2b2825;
-  --color-accent: #eee2c9;
-  --color-accent-foreground: #5f481b;
-  --color-destructive: #d94e68;
+  --color-secondary: #e6ebf0;
+  --color-secondary-foreground: #1a1214;
+  --color-accent: #f3ebe0;
+  --color-accent-foreground: #4a3514;
+  --color-destructive: #b63450;
   --color-destructive-foreground: #ffffff;
   --color-card: #ffffff;
-  --color-card-foreground: #1b1915;
+  --color-card-foreground: #14181d;
   --color-popover: #ffffff;
-  --color-popover-foreground: #1b1915;
-  --color-danger: #d94e68;
-  --color-warning: #b66f13;
-  --color-info: #2563eb;
-  --color-brand-gold: #b78c35;
-  --color-brand-graphite: #2b2825;
-  --color-wine-red-blend: #750c15;
-  --color-wine-white-joy: #b78c35;
-  --color-wine-noir-forte: #632221;
-  --color-chart-1: #b78c35; /* brand gold */
-  --color-chart-2: #632221; /* noir burgundy */
-  --color-chart-3: #1f6b5a; /* estate teal */
-  --color-chart-4: #c45c26; /* copper */
-  --color-chart-5: #750c15; /* wine red */
-  --color-status-success-bg: #e8f8f0;
-  --color-status-success-fg: #087b55;
-  --color-status-warning-bg: #fff5e5;
-  --color-status-warning-fg: #99600d;
-  --color-status-danger-bg: #fdedf1;
-  --color-status-danger-fg: #b63450;
-  --color-status-neutral-bg: #f1f4f7;
-  --color-status-neutral-fg: #526174;
-  --color-status-review-bg: #f1edff;
-  --color-status-review-fg: #6b4ec1;
-  --font-sans: "DM Sans", "Codec Pro", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --color-popover-foreground: #14181d;
+  --color-danger: #b63450;
+  --color-warning: #9a6412;
+  --color-info: #2f5d7a;
+  --color-brand-gold: #8f6b28;
+  --color-brand-graphite: #1a1214;
+  --color-wine-red-blend: #6b1e23;
+  --color-wine-white-joy: #8f6b28;
+  --color-wine-noir-forte: #3d1819;
+  --color-chart-1: #8f6b28;
+  --color-chart-2: #3d1819;
+  --color-chart-3: #1f6b5a;
+  --color-chart-4: #c45c26;
+  --color-chart-5: #6b1e23;
+  --color-status-success-bg: #e6f5ee;
+  --color-status-success-fg: #0b6b4a;
+  --color-status-warning-bg: #fff4e0;
+  --color-status-warning-fg: #8a5708;
+  --color-status-danger-bg: #fbe8ec;
+  --color-status-danger-fg: #9e2d45;
+  --color-status-neutral-bg: #eef2f6;
+  --color-status-neutral-fg: #44505c;
+  --color-status-review-bg: #f3ebe0;
+  --color-status-review-fg: #6a4a16;
+  --color-shell: #f7f8fa;
+  --color-rail: #ffffff;
+  --font-sans: "Source Sans 3", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Syne", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
   --container-desktop: 1440px;
+  --shadow-shell: 0 1px 0 rgba(20, 24, 29, 0.04);
 }
 
 @layer base {
@@ -66,5 +75,53 @@
 
   body {
     @apply bg-canvas text-ink font-sans;
+    font-feature-settings: "ss01" on, "kern" on;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-brand-gold) 28%, white);
+    color: var(--color-ink);
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .shell-enter {
+    animation: summit-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nav-active-rail {
+    box-shadow: inset 3px 0 0 var(--color-brand-gold);
+  }
+
+  .assist-row {
+    transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .assist-row:hover {
+    transform: translateX(2px);
+  }
+
+  .kpi-tile {
+    transition: border-color 160ms ease, transform 160ms ease;
+  }
+
+  .kpi-tile:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in oklab, var(--color-brand-gold) 45%, var(--color-border));
+  }
+}
+
+@keyframes summit-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

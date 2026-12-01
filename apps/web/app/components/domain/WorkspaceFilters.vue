@@ -52,7 +52,7 @@ const showGlobals = computed(() => !props.hideGlobals)
 const showListFilters = computed(() => props.scope !== 'home' && props.showSearch !== false)
 
 const selectClass =
-  'h-9 min-w-[9.5rem] rounded-md border border-border bg-surface px-2.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30'
+  'h-8 min-w-[9rem] rounded-md border border-border bg-shell px-2.5 text-[13px] text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30'
 
 const scopeHint = computed(() => {
   switch (props.scope) {
@@ -84,8 +84,8 @@ const categoryOptions = computed(
 </script>
 
 <template>
-  <UiCard class="space-y-3 p-3">
-    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+  <div class="space-y-2 rounded-lg border border-border bg-surface px-3 py-2.5 shadow-[var(--shadow-shell)]">
+    <div class="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end">
       <template v-if="showGlobals">
         <div class="space-y-1">
           <p class="text-[11px] font-medium uppercase tracking-wide text-muted">Period</p>
@@ -276,9 +276,9 @@ const categoryOptions = computed(
 
       <UiButton variant="ghost" size="sm" class="sm:ml-auto" @click="emit('reset')">Reset filters</UiButton>
     </div>
-    <p class="text-xs text-muted">
+    <p class="text-[11px] text-muted">
       {{ scopeHint }}
-      <NuxtLink to="/admin/configuration" class="ml-1 text-brand-gold hover:underline">Configure in Admin</NuxtLink>
+      <NuxtLink to="/admin/configuration" class="ml-1 font-medium text-brand-gold hover:underline">Configure in Admin</NuxtLink>
     </p>
-  </UiCard>
+  </div>
 </template>

@@ -45,13 +45,13 @@ function barHeight(value: number) {
 </script>
 
 <template>
-  <section class="rounded-lg border border-border bg-surface p-3.5">
-    <div class="mb-2.5 flex items-center justify-between gap-2">
+  <section class="rounded-lg border border-border bg-surface p-3 shadow-[var(--shadow-shell)]">
+    <div class="mb-2 flex items-center justify-between gap-2">
       <div>
-        <h3 v-if="title" class="text-sm font-medium text-ink">{{ title }}</h3>
+        <h3 v-if="title" class="font-display text-[13px] font-semibold tracking-tight text-ink">{{ title }}</h3>
         <p v-if="metricId" class="text-[11px] text-muted">Metric · {{ metricId }}</p>
       </div>
-      <NuxtLink v-if="href" :to="href" class="text-xs text-brand-gold hover:underline">Source</NuxtLink>
+      <NuxtLink v-if="href" :to="href" class="text-[11px] font-semibold text-brand-gold hover:underline">Source</NuxtLink>
     </div>
     <div v-if="!points.length || !hasData" class="flex h-56 items-center justify-center text-sm text-muted">
       No values in this period — adjust filters or post source records.

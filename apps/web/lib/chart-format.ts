@@ -1,19 +1,19 @@
 /** Shared chart scale / label helpers for decision-ready Summit charts. */
 
 export const CHART_PALETTE = [
-  '#b78c35', // brand gold
-  '#632221', // noir / deep burgundy
+  '#8f6b28', // brand gold
+  '#3d1819', // noir / deep burgundy
   '#1f6b5a', // estate teal
   '#c45c26', // copper
-  '#750c15', // wine red
+  '#6b1e23', // wine red
 ] as const
 
 export const QC_STATUS_COLORS: Record<string, string> = {
   Released: '#1f6b5a',
-  'Partially Released': '#b78c35',
+  'Partially Released': '#8f6b28',
   'QC Hold': '#b63450',
-  Rejected: '#750c15',
-  Unknown: '#6c6255',
+  Rejected: '#6b1e23',
+  Unknown: '#5b6570',
 }
 
 /** Nice ceiling with ~8% headroom — avoids 26.8k → 50k waste. */

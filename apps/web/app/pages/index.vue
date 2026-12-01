@@ -35,10 +35,21 @@ const entityLabel = computed(() => {
   if (!fac) return ''
   return fac.legalEntityName ? `${fac.legalEntityName} · ${fac.name}` : fac.name
 })
+
+const assistActions = computed(() =>
+  (data.value?.situations || []).slice(0, 3).map((s: Record<string, unknown>) => ({
+    id: String(s.id || s.href),
+    title: String(s.title || s.item || ''),
+    detail: String(s.suggestedAction || s.impact || s.detail || ''),
+    href: String(s.href || '/'),
+    actionLabel: String(s.actionLabel || 'Resolve'),
+    severity: (s.severity as 'critical' | 'warning' | 'info') || 'info',
+  })),
+)
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-4">
     <DomainPageHeader
       :crumbs="[{ label: 'Home' }]"
       title="Executive workspace"
@@ -68,9 +79,9 @@ const entityLabel = computed(() => {
     <DomainLoadingBlock v-else-if="pending && !data" label="Loading executive workspace" :rows="4" />
 
     <template v-else-if="data">
-      <DomainAssistInsights :insights="data.insights || []" />
+      <DomainAssistInsights :actions="assistActions" :insights="data.insights || []" />
 
-      <div class="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div class="grid gap-2.5 md:grid-cols-3 xl:grid-cols-6">
         <DomainKpiCard
           v-for="kpi in data.kpis"
           :key="kpi.label"

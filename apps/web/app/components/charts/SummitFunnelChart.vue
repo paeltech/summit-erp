@@ -12,10 +12,10 @@ const max = computed(() => Math.max(...props.data.map((d) => d.value), 1))
 </script>
 
 <template>
-  <UiCard class="p-4">
+  <UiCard class="p-3">
     <div class="mb-4 flex items-center justify-between gap-2">
       <div>
-        <h3 v-if="title" class="text-sm font-medium text-ink">{{ title }}</h3>
+        <h3 v-if="title" class="font-display text-[13px] font-semibold tracking-tight text-ink">{{ title }}</h3>
         <p v-if="metricId" class="text-xs text-muted">Metric · {{ metricId }}</p>
       </div>
       <NuxtLink v-if="href" :to="href" class="text-xs text-brand-gold hover:underline">View source</NuxtLink>

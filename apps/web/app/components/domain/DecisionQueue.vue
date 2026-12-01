@@ -29,13 +29,13 @@ function severityClass(severity?: string) {
 </script>
 
 <template>
-  <section class="rounded-lg border border-border bg-surface">
-    <div class="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-3">
+  <section class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-shell)]">
+    <div class="flex flex-wrap items-end justify-between gap-2 border-b border-border bg-shell px-3.5 py-2.5">
       <div>
-        <h3 class="text-sm font-medium text-ink">{{ title || 'Situations needing a decision' }}</h3>
-        <p v-if="subtitle" class="text-xs text-muted">{{ subtitle }}</p>
+        <h3 class="font-display text-[13px] font-semibold tracking-tight text-ink">{{ title || 'Situations needing a decision' }}</h3>
+        <p v-if="subtitle" class="text-[11px] text-muted">{{ subtitle }}</p>
       </div>
-      <p class="text-xs tabular-nums text-muted">{{ items.length }} open</p>
+      <p class="text-[11px] tabular-nums text-muted">{{ items.length }} open</p>
     </div>
 
     <div v-if="!items.length" class="p-4">

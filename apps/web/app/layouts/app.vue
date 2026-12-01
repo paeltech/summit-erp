@@ -3,7 +3,7 @@
     <ShellAppSidebar />
     <div class="flex min-w-0 flex-1 flex-col">
       <ShellTopBar />
-      <main class="flex-1 overflow-auto px-4 py-4 md:px-5 md:py-5">
+      <main class="shell-enter flex-1 overflow-auto px-3 py-3 md:px-4 md:py-4">
         <slot />
       </main>
     </div>
