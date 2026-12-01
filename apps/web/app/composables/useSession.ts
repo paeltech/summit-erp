@@ -18,12 +18,15 @@ export function useSession() {
   async function refresh() {
     pending.value = true
     try {
+      // useRequestFetch forwards the incoming Cookie header during SSR so
+      // auth.global middleware can resolve the session on first paint.
+      const requestFetch = import.meta.server ? useRequestFetch() : $fetch
       if (demoMode.value) {
-        const res = await $fetch<{ user: SessionUser | null }>('/api/demo-auth/me')
+        const res = await requestFetch<{ user: SessionUser | null }>('/api/demo-auth/me')
         user.value = res.user
         return
       }
-      const res = await $fetch<{ user: SessionUser | null }>('/api/session')
+      const res = await requestFetch<{ user: SessionUser | null }>('/api/session')
       user.value = res.user
     } finally {
       pending.value = false
