@@ -64,7 +64,7 @@ const qcMix = computed(() => {
   <div class="space-y-6">
     <DomainPageHeader
       title="Tanks & stock"
-      subtitle="Utilization and QC posture first — then clear CIP and hold blockers."
+      subtitle="Finished goods on hand beside the Moshi materials that produced them — tanks, FG lots, and BOM consumption."
     >
       <template #actions>
         <DomainWorkspaceFilters
@@ -129,7 +129,44 @@ const qcMix = computed(() => {
         empty-description="Tanks needing CIP and lots on hold will appear here."
       />
 
-      <DomainRecordBrowse title="Browse tanks & lots" href="/make-and-trace/inventory/products" link-label="Product labels">
+      <section class="space-y-3">
+        <div>
+          <h2 class="text-sm font-medium text-ink">Finished goods on hand</h2>
+          <p class="text-xs text-muted">SKU balances from finished lots, with materials consumed via the producing work order / BOM.</p>
+        </div>
+        <DomainDataTable
+          :columns="[
+            { key: 'sku', label: 'SKU' },
+            { key: 'product', label: 'Finished good' },
+            { key: 'lots', label: 'Lots' },
+            { key: 'available', label: 'Available' },
+            { key: 'reserved', label: 'Reserved' },
+            { key: 'materialsSummary', label: 'Produced from' },
+          ]"
+          :rows="data.finishedStock || []"
+          :row-link="(row) => String(row.href)"
+        />
+      </section>
+
+      <section class="space-y-3">
+        <div>
+          <h2 class="text-sm font-medium text-ink">Materials on hand</h2>
+          <p class="text-xs text-muted">Raw materials and packaging available at Moshi — linked to the finished SKUs that consume them.</p>
+        </div>
+        <DomainDataTable
+          :columns="[
+            { key: 'sku', label: 'SKU' },
+            { key: 'product', label: 'Material' },
+            { key: 'itemType', label: 'Type' },
+            { key: 'available', label: 'Available' },
+            { key: 'uom', label: 'UoM' },
+            { key: 'usedInFg', label: 'Used in FG' },
+          ]"
+          :rows="data.materialStock || []"
+        />
+      </section>
+
+      <DomainRecordBrowse title="Browse tanks & finished lots" href="/make-and-trace/inventory/products" link-label="Product labels">
         <div class="grid gap-4 lg:grid-cols-2">
           <DomainDataTable
             :columns="[
@@ -147,8 +184,9 @@ const qcMix = computed(() => {
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'Lot' },
-              { key: 'product', label: 'Product' },
+              { key: 'sku', label: 'SKU' },
               { key: 'available', label: 'Available' },
+              { key: 'materialsSummary', label: 'Produced from' },
               { key: 'qcStatus', label: 'QC' },
             ]"
             :rows="data.finishedLots"

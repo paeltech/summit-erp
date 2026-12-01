@@ -1,9 +1,10 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
 const { data, error, refresh } = await useAsyncData(
   `lot-labels-${route.params.id}`,
-  () => $fetch(`/api/inventory/lots/${route.params.id}`),
+  () => api(`/api/inventory/lots/${route.params.id}`),
 )
 </script>
 
@@ -16,11 +17,14 @@ const { data, error, refresh } = await useAsyncData(
     <DomainPageHeader
       :entity-label="data.lot.id"
       :title="data.lot.id"
-      :subtitle="`${data.lot.product} · ${data.lot.bottles} bottles`"
+      :subtitle="`${data.lot.product} · ${data.lot.bottles} bottles · WO ${data.lot.workOrderId}`"
     >
       <template #actions>
         <NuxtLink v-if="data.lot.productHref" :to="data.lot.productHref">
           <UiButton variant="outline">Product label</UiButton>
+        </NuxtLink>
+        <NuxtLink v-if="data.lot.workOrderHref" :to="data.lot.workOrderHref">
+          <UiButton variant="outline">Work order</UiButton>
         </NuxtLink>
         <NuxtLink to="/make-and-trace/inventory"><UiButton variant="outline">Inventory</UiButton></NuxtLink>
       </template>
@@ -44,6 +48,31 @@ const { data, error, refresh } = await useAsyncData(
         <p class="font-medium">{{ data.lot.productSku || '—' }}</p>
       </UiCard>
     </div>
+
+    <section class="space-y-3">
+      <div>
+        <h3 class="text-sm font-medium">Produced from (BOM consumption)</h3>
+        <p class="text-xs text-muted">
+          Materials used on {{ data.lot.workOrderId }}
+          <span v-if="data.lot.definitionId"> · definition {{ data.lot.definitionId }}</span>
+        </p>
+      </div>
+      <DomainDataTable
+        v-if="data.producedFrom?.length"
+        :columns="[
+          { key: 'sku', label: 'SKU' },
+          { key: 'product', label: 'Material' },
+          { key: 'itemType', label: 'Type' },
+          { key: 'plannedQty', label: 'Planned' },
+          { key: 'actualQty', label: 'Actual' },
+          { key: 'uom', label: 'UoM' },
+          { key: 'onHandAvailable', label: 'On hand now' },
+          { key: 'lotId', label: 'Input lot' },
+        ]"
+        :rows="data.producedFrom.map((m) => ({ ...m, actualQty: m.actualQty ?? '—', lotId: m.lotId || '—' }))"
+      />
+      <p v-else class="text-sm text-muted">No BOM inputs linked to this finished lot’s work order.</p>
+    </section>
 
     <UiCard v-if="data.product?.barcode && data.labeling.skuLevelEnabled" class="p-4">
       <h3 class="mb-3 text-sm font-medium">Product SKU barcode</h3>

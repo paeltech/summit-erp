@@ -2,6 +2,7 @@ import { useStore } from '../../../domain/store'
 import { requireUser } from '../../../utils/session'
 import { assertCan } from '../../../domain/permissions'
 import { formatSkuLabelLine, formatUnitLabelLine } from '../../../domain/labeling'
+import { materialsConsumedForFinishedLot } from '../../../domain/inventory-lineage'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -14,6 +15,9 @@ export default defineEventHandler(async (event) => {
   }
   const product = store.products.find((p) => p.id === lot.productId)
   const labeling = store.config.labeling
+  const materials = materialsConsumedForFinishedLot(store, lot)
+  const workOrder = store.workOrders.find((w) => w.id === lot.workOrderId)
+  const definition = store.workDefinitions.find((d) => d.id === workOrder?.definitionId)
   const unitLabels = store.unitLabels
     .filter((l) => l.lotId === lot.id)
     .filter((l) => {
@@ -33,6 +37,9 @@ export default defineEventHandler(async (event) => {
       product: product?.name || lot.productId,
       productSku: product?.sku,
       productHref: product ? `/make-and-trace/inventory/products/${product.id}` : undefined,
+      workOrderHref: `/make-and-trace/production/work-orders/${lot.workOrderId}`,
+      definitionId: definition?.id,
+      definitionHref: definition ? '/make-and-trace/production/definitions' : undefined,
     },
     product: product
       ? {
@@ -40,6 +47,7 @@ export default defineEventHandler(async (event) => {
           labelLine: formatSkuLabelLine(labeling, product),
         }
       : null,
+    producedFrom: materials,
     unitLabels,
   }
 })
