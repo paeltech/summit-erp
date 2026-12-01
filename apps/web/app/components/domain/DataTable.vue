@@ -53,34 +53,37 @@ function sortIndicator(key: string) {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+  <div class="overflow-hidden rounded-lg border border-border bg-card shadow-[var(--shadow-shell)]">
     <div
       v-if="!hideSearch"
-      class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/30 px-3 py-2"
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-shell px-3 py-2"
     >
-      <input
-        v-model="query"
-        type="search"
-        :placeholder="searchPlaceholder"
-        class="h-8 w-full max-w-xs rounded-md border border-border bg-surface px-2.5 text-sm text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
-        aria-label="Filter table rows"
-      >
-      <p class="text-xs text-muted">
+      <div class="relative w-full max-w-xs">
+        <DomainIcon name="search" class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
+        <input
+          v-model="query"
+          type="search"
+          :placeholder="searchPlaceholder"
+          class="h-8 w-full rounded-md border border-border bg-surface py-1.5 pl-8 pr-2.5 text-[13px] text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
+          aria-label="Filter table rows"
+        >
+      </div>
+      <p class="text-[11px] tabular-nums text-muted">
         {{ displayed.length }}{{ displayed.length === rows.length ? '' : ` of ${rows.length}` }} row{{ displayed.length === 1 ? '' : 's' }}
       </p>
     </div>
-    <div v-else class="flex justify-end border-b border-border bg-secondary/30 px-3 py-1.5">
-      <p class="text-xs text-muted">
+    <div v-else class="flex justify-end border-b border-border bg-shell px-3 py-1.5">
+      <p class="text-[11px] tabular-nums text-muted">
         {{ displayed.length }} row{{ displayed.length === 1 ? '' : 's' }}
       </p>
     </div>
-    <table class="w-full text-left text-sm">
-      <thead class="border-b border-border bg-secondary/50">
+    <table class="w-full text-left text-[13px]">
+      <thead class="border-b border-border bg-shell">
         <tr>
           <th
             v-for="col in columns"
             :key="col.key"
-            class="px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted"
+            class="px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-muted"
             :class="col.class"
           >
             <button
@@ -97,14 +100,14 @@ function sortIndicator(key: string) {
       </thead>
       <tbody>
         <tr v-if="!displayed.length">
-          <td :colspan="columns.length" class="px-4 py-10 text-center text-muted">No records found</td>
+          <td :colspan="columns.length" class="px-3 py-10 text-center text-muted">No records found</td>
         </tr>
         <tr
           v-for="(row, i) in displayed"
           :key="i"
-          class="border-b border-border last:border-0 hover:bg-secondary/40"
+          class="border-b border-border last:border-0 hover:bg-shell/80"
         >
-          <td v-for="col in columns" :key="col.key" class="px-4 py-3 align-middle" :class="col.class">
+          <td v-for="col in columns" :key="col.key" class="px-3 py-2.5 align-middle" :class="col.class">
             <NuxtLink v-if="rowLink && col.key === columns[0]?.key" :to="rowLink(row)" class="font-medium text-ink hover:underline">
               <slot :name="`cell-${col.key}`" :row="row">{{ row[col.key] }}</slot>
             </NuxtLink>

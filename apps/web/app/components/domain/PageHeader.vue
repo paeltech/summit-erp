@@ -27,7 +27,7 @@ const resolvedCrumbs = computed<Crumb[]>(() => {
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div class="min-w-0 space-y-1">
       <DomainBreadcrumbs :items="resolvedCrumbs" />
-      <h1 class="font-display text-[26px] font-bold leading-tight tracking-tight text-ink">
+      <h1 class="text-[26px] font-semibold leading-tight tracking-tight text-ink">
         {{ title }}
       </h1>
       <p v-if="subtitle" class="max-w-2xl text-[13px] leading-snug text-muted">{{ subtitle }}</p>

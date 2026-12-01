@@ -102,7 +102,7 @@ const assistActions = computed(() =>
           x-axis-label="Receipt date"
           y-axis-label="Spend"
           unit="M TZS"
-          mode="stacked"
+          mode="grouped"
           :categories="data.spendByCategoryOverTime.categories"
           :series="data.spendByCategoryOverTime.series"
         />

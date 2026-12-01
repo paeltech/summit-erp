@@ -56,18 +56,16 @@ function formatValue(value: number) {
 </script>
 
 <template>
-  <UiCard class="p-3">
-    <div class="mb-3 flex items-center justify-between gap-2">
-      <div>
-        <h3 v-if="title" class="font-display text-[13px] font-semibold tracking-tight text-ink">{{ title }}</h3>
-        <p v-if="metricId" class="text-xs text-muted">Metric · {{ metricId }}</p>
-      </div>
-      <NuxtLink v-if="href" :to="href" class="text-xs text-brand-gold hover:underline">View source</NuxtLink>
-    </div>
-    <div v-if="!points.length || !hasData" class="flex h-56 items-center justify-center text-sm text-muted">
-      Trend will appear once metric source postings accumulate.
-    </div>
-    <div v-else class="space-y-2">
+  <ChartsChartFrame
+    :title="title"
+    subtitle="Trend over time"
+    :metric-id="metricId"
+    :href="href"
+    icon="trending"
+    :empty="!points.length || !hasData"
+    empty-text="Trend will appear once metric source postings accumulate."
+  >
+    <div class="space-y-2">
       <p class="text-[11px] font-medium text-muted">{{ yAxisLabel }}{{ unit ? ` (${unit})` : '' }}</p>
       <div class="flex gap-2">
         <div class="flex w-11 shrink-0 flex-col justify-between pb-6 text-right text-[10px] tabular-nums text-muted" style="height: 12rem">
@@ -114,5 +112,5 @@ function formatValue(value: number) {
         </div>
       </div>
     </div>
-  </UiCard>
+  </ChartsChartFrame>
 </template>

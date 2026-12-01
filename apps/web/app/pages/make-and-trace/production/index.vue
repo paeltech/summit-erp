@@ -80,7 +80,7 @@ const statusMix = computed(() => {
           href="/make-and-trace/production"
           x-axis-label="Close date"
           y-axis-label="Output qty"
-          mode="stacked"
+          mode="grouped"
           :categories="data.outputByProductOverTime?.categories || []"
           :series="data.outputByProductOverTime?.series || []"
         />

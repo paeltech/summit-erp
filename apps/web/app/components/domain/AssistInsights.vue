@@ -42,7 +42,8 @@ function severityDot(severity?: string) {
   >
     <div class="flex items-center justify-between gap-3 border-b border-border bg-shell px-3.5 py-2.5">
       <div>
-        <p class="font-display text-[13px] font-semibold tracking-tight text-ink">
+        <p class="inline-flex items-center gap-1.5 text-sm font-semibold tracking-tight text-ink">
+          <DomainIcon name="alert" class="size-3.5 text-brand-gold" />
           {{ title || 'Ops assist' }}
         </p>
         <p class="text-[11px] text-muted">Highest-severity exceptions — act from the source record.</p>

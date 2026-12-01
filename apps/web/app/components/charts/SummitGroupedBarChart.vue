@@ -16,6 +16,7 @@ export type GroupedSeries = {
 const props = withDefaults(
   defineProps<{
     title?: string
+    subtitle?: string
     metricId?: string
     href?: string
     categories: string[]
@@ -23,18 +24,18 @@ const props = withDefaults(
     xAxisLabel?: string
     yAxisLabel?: string
     unit?: string
-    /** Stacked is clearer for multi-category spend; grouped for side-by-side compare. */
+    /** Grouped is the default for side-by-side category compare (SEN-18). */
     mode?: 'stacked' | 'grouped'
     insight?: string
   }>(),
   {
     xAxisLabel: 'Date',
     yAxisLabel: 'Value',
-    mode: 'stacked',
+    mode: 'grouped',
   },
 )
 
-const CHART_H = 180
+const CHART_H = 168
 
 const activeSeries = computed(() =>
   props.series.filter((s) => s.values.some((v) => v > 0)),
@@ -42,6 +43,17 @@ const activeSeries = computed(() =>
 
 const hasData = computed(
   () => props.categories.length > 0 && activeSeries.value.length > 0,
+)
+
+const grandTotal = computed(() =>
+  activeSeries.value.reduce((s, ser) => s + ser.values.reduce((a, b) => a + b, 0), 0),
+)
+
+const seriesTotals = computed(() =>
+  activeSeries.value.map((s) => ({
+    ...s,
+    total: s.values.reduce((a, b) => a + b, 0),
+  })),
 )
 
 const domainMax = computed(() => {
@@ -75,27 +87,30 @@ function stackSegments(catIdx: number) {
     }))
     .filter((s) => s.value > 0)
 }
+
+function pct(part: number) {
+  if (!grandTotal.value) return 0
+  return Math.round((part / grandTotal.value) * 100)
+}
 </script>
 
 <template>
-  <UiCard class="p-3">
-    <div class="mb-3 flex items-center justify-between gap-2">
-      <div>
-        <h3 v-if="title" class="font-display text-[13px] font-semibold tracking-tight text-ink">{{ title }}</h3>
-        <p v-if="metricId" class="text-xs text-muted">Metric · {{ metricId }}</p>
-      </div>
-      <NuxtLink v-if="href" :to="href" class="text-xs text-brand-gold hover:underline">View source</NuxtLink>
-    </div>
-
-    <div v-if="!hasData" class="flex h-56 items-center justify-center text-sm text-muted">
-      No multi-series values in this period — post receipts across categories to populate.
-    </div>
-
-    <div v-else class="space-y-3">
+  <ChartsChartFrame
+    :title="title"
+    :subtitle="subtitle || (mode === 'grouped' ? 'Side-by-side category compare' : 'Stacked mix over time')"
+    :metric-id="metricId"
+    :href="href"
+    :total="hasData ? grandTotal : undefined"
+    :total-label="hasData ? `Total${unit ? ` (${unit})` : ''}` : undefined"
+    icon="chart"
+    :empty="!hasData"
+    empty-text="No multi-series values in this period — post receipts across categories to populate."
+  >
+    <div class="space-y-3">
       <p class="text-[11px] font-medium text-muted">{{ yAxisLabel }}{{ unit ? ` (${unit})` : '' }}</p>
       <div class="flex gap-2">
         <div
-          class="flex w-12 shrink-0 flex-col justify-between pb-7 text-right text-[10px] tabular-nums text-muted"
+          class="flex w-11 shrink-0 flex-col justify-between pb-7 text-right text-[10px] tabular-nums text-muted"
           :style="{ height: `${CHART_H}px` }"
         >
           <span v-for="(t, i) in ticks" :key="i">{{ formatChartTick(t) }}</span>
@@ -106,43 +121,38 @@ function stackSegments(catIdx: number) {
               <div v-for="i in 3" :key="i" class="border-t border-border/70" :class="i === 3 ? '' : 'border-dashed'" />
             </div>
 
-            <!-- Stacked: one wide column per date -->
             <div v-if="mode === 'stacked'" class="relative flex h-full items-end gap-2 px-1">
               <div
                 v-for="(cat, catIdx) in categories"
                 :key="cat"
                 class="flex h-full min-w-[2.25rem] flex-1 flex-col items-center justify-end"
               >
-                <div class="flex w-full max-w-[56px] flex-col-reverse overflow-hidden rounded-t-md shadow-sm">
+                <div class="flex w-full max-w-[48px] flex-col-reverse overflow-hidden rounded-t-md">
                   <div
                     v-for="seg in stackSegments(catIdx)"
                     :key="`${cat}-${seg.id}`"
                     class="w-full"
-                    :style="{
-                      height: `${barHeight(seg.value)}px`,
-                      backgroundColor: seg.color,
-                    }"
+                    :style="{ height: `${barHeight(seg.value)}px`, backgroundColor: seg.color }"
                     :title="`${cat} · ${seg.label}: ${formatChartTick(seg.value)}${unit ? ` ${unit}` : ''}`"
                   />
                 </div>
               </div>
             </div>
 
-            <!-- Grouped: side-by-side with readable min width -->
-            <div v-else class="relative flex h-full items-end gap-2 px-1">
+            <div v-else class="relative flex h-full items-end gap-2.5 px-1">
               <div
                 v-for="(cat, catIdx) in categories"
                 :key="cat"
-                class="flex h-full min-w-0 flex-1 items-end justify-center gap-1"
+                class="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5"
               >
                 <div
                   v-for="s in activeSeries"
                   :key="`${cat}-${s.id}`"
-                  class="min-w-[8px] flex-1 rounded-t-sm shadow-sm"
+                  class="min-w-[7px] flex-1 rounded-t-sm"
                   :style="{
                     height: `${barHeight(s.values[catIdx] || 0)}px`,
                     backgroundColor: s.color,
-                    maxWidth: '18px',
+                    maxWidth: '16px',
                   }"
                   :title="`${cat} · ${s.label}: ${formatChartTick(s.values[catIdx] || 0)}${unit ? ` ${unit}` : ''}`"
                 />
@@ -161,15 +171,25 @@ function stackSegments(catIdx: number) {
           <p class="mt-1 text-center text-[11px] font-medium text-muted">{{ xAxisLabel }}</p>
         </div>
       </div>
-      <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink">
-        <li v-for="s in activeSeries" :key="s.id" class="flex items-center gap-1.5">
+
+      <ul class="space-y-1.5">
+        <li
+          v-for="s in seriesTotals"
+          :key="s.id"
+          class="flex items-center gap-2 rounded-md border border-border bg-shell/70 px-2.5 py-1.5 text-xs"
+        >
           <span class="size-2.5 shrink-0 rounded-sm" :style="{ backgroundColor: s.color }" />
-          <span class="text-muted">{{ s.label }}</span>
+          <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ s.label }}</span>
+          <span class="font-semibold tabular-nums text-ink">{{ formatChartTick(s.total) }}</span>
+          <span class="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted">
+            {{ pct(s.total) }}%
+          </span>
         </li>
       </ul>
-      <p v-if="autoInsight" class="rounded-md bg-secondary/70 px-2.5 py-1.5 text-[11px] leading-snug text-ink">
-        <span class="font-medium text-muted">Insight · </span>{{ autoInsight }}
+
+      <p v-if="autoInsight" class="rounded-md border border-border bg-shell px-2.5 py-1.5 text-[11px] leading-snug text-ink">
+        <span class="font-semibold text-muted">Insight · </span>{{ autoInsight }}
       </p>
     </div>
-  </UiCard>
+  </ChartsChartFrame>
 </template>

@@ -5,11 +5,13 @@ import {
   insightConcentration,
   insightTopCategory,
   niceCeil,
+  paletteColor,
 } from '../../../lib/chart-format'
 
 const props = withDefaults(
   defineProps<{
     title?: string
+    subtitle?: string
     data: { label: string; value: number; color?: string }[]
     href?: string
     metricId?: string
@@ -24,10 +26,16 @@ const props = withDefaults(
   },
 )
 
-const CHART_H = 180
+const CHART_H = 168
 
-const points = computed(() => props.data || [])
+const points = computed(() =>
+  (props.data || []).map((d, i) => ({
+    ...d,
+    color: d.color || paletteColor(i),
+  })),
+)
 const hasData = computed(() => points.value.some((d) => d.value > 0))
+const grandTotal = computed(() => points.value.reduce((s, d) => s + d.value, 0))
 const domainMax = computed(() => niceCeil(Math.max(...points.value.map((d) => d.value), 1)))
 const ticks = computed(() => chartTicks(domainMax.value))
 const autoInsight = computed(() => {
@@ -42,25 +50,30 @@ function barHeight(value: number) {
   if (!value) return 0
   return Math.max(Math.round((value / domainMax.value) * CHART_H), 10)
 }
+
+function pct(part: number) {
+  if (!grandTotal.value) return 0
+  return Math.round((part / grandTotal.value) * 100)
+}
 </script>
 
 <template>
-  <section class="rounded-lg border border-border bg-surface p-3 shadow-[var(--shadow-shell)]">
-    <div class="mb-2 flex items-center justify-between gap-2">
-      <div>
-        <h3 v-if="title" class="font-display text-[13px] font-semibold tracking-tight text-ink">{{ title }}</h3>
-        <p v-if="metricId" class="text-[11px] text-muted">Metric · {{ metricId }}</p>
-      </div>
-      <NuxtLink v-if="href" :to="href" class="text-[11px] font-semibold text-brand-gold hover:underline">Source</NuxtLink>
-    </div>
-    <div v-if="!points.length || !hasData" class="flex h-56 items-center justify-center text-sm text-muted">
-      No values in this period — adjust filters or post source records.
-    </div>
-    <div v-else class="space-y-2">
+  <ChartsChartFrame
+    :title="title"
+    :subtitle="subtitle || 'Category compare'"
+    :metric-id="metricId"
+    :href="href"
+    :total="hasData ? grandTotal : undefined"
+    :total-label="hasData ? `Total${unit ? ` (${unit})` : ''}` : undefined"
+    icon="chart"
+    :empty="!points.length || !hasData"
+    empty-text="No values in this period — adjust filters or post source records."
+  >
+    <div class="space-y-3">
       <p class="text-[11px] font-medium text-muted">{{ yAxisLabel }}{{ unit ? ` (${unit})` : '' }}</p>
       <div class="flex gap-2">
         <div
-          class="flex w-12 shrink-0 flex-col justify-between pb-7 text-right text-[10px] tabular-nums text-muted"
+          class="flex w-11 shrink-0 flex-col justify-between pb-7 text-right text-[10px] tabular-nums text-muted"
           :style="{ height: `${CHART_H}px` }"
         >
           <span v-for="(t, i) in ticks" :key="i">{{ formatChartTick(t) }}</span>
@@ -78,10 +91,10 @@ function barHeight(value: number) {
               >
                 <span class="text-[10px] font-semibold tabular-nums text-ink">{{ formatChartTick(item.value) }}</span>
                 <div
-                  class="w-full max-w-[64px] rounded-t-md shadow-sm transition-[height] duration-300"
+                  class="w-full max-w-[56px] rounded-t-md transition-[height] duration-300"
                   :style="{
                     height: `${barHeight(item.value)}px`,
-                    backgroundColor: item.color || 'var(--color-chart-1)',
+                    backgroundColor: item.color,
                     minHeight: item.value > 0 ? '10px' : '0',
                   }"
                   :title="`${item.label}: ${item.value}${unit ? ` ${unit}` : ''}`"
@@ -102,9 +115,25 @@ function barHeight(value: number) {
           <p class="mt-1 text-center text-[11px] font-medium text-muted">{{ xAxisLabel }}</p>
         </div>
       </div>
-      <p v-if="autoInsight" class="rounded-md bg-secondary/60 px-2.5 py-1.5 text-[11px] leading-snug text-ink">
-        <span class="font-medium text-muted">Decision · </span>{{ autoInsight }}
+
+      <ul class="space-y-1.5">
+        <li
+          v-for="item in points.filter((p) => p.value > 0)"
+          :key="`leg-${item.label}`"
+          class="flex items-center gap-2 rounded-md border border-border bg-shell/70 px-2.5 py-1.5 text-xs"
+        >
+          <span class="size-2.5 shrink-0 rounded-sm" :style="{ backgroundColor: item.color }" />
+          <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ item.label }}</span>
+          <span class="font-semibold tabular-nums text-ink">{{ formatChartTick(item.value) }}</span>
+          <span class="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted">
+            {{ pct(item.value) }}%
+          </span>
+        </li>
+      </ul>
+
+      <p v-if="autoInsight" class="rounded-md border border-border bg-shell px-2.5 py-1.5 text-[11px] leading-snug text-ink">
+        <span class="font-semibold text-muted">Insight · </span>{{ autoInsight }}
       </p>
     </div>
-  </section>
+  </ChartsChartFrame>
 </template>
