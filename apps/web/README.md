@@ -83,7 +83,8 @@ npx wrangler login
 export CLOUDFLARE_ACCOUNT_ID=b4cf2419d2ee94871ee3092b6ba639b2
 
 # deploy (builds + wrangler deploy). workers.dev URLs are public unless Access is set.
-pnpm deploy
+# Use `pnpm run deploy` or `pnpm cf:deploy` — bare `pnpm deploy` is a pnpm workspace command.
+pnpm run deploy
 ```
 
 Optional Layerbase secrets (names only; never commit values):
