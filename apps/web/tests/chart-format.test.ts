@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatChartAxisLabel,
   formatChartTick,
+  funnelConversionPct,
   insightConcentration,
   insightHoldRate,
   insightTopCategory,
   niceCeil,
   QC_STATUS_COLORS,
+  taperFunnelValues,
 } from '../lib/chart-format'
-import { pipelineByStage, qcStatusMix } from '../server/domain/charts'
+import { crmFunnel, pipelineByStage, qcStatusMix } from '../server/domain/charts'
 import { resetStore, useStore } from '../server/domain/store'
 
 describe('chart formatters', () => {
@@ -22,6 +25,23 @@ describe('chart formatters', () => {
     expect(formatChartTick(26800)).toMatch(/k/)
     expect(formatChartTick(85)).toBe('85')
     expect(formatChartTick(12.7)).toBe('13')
+  })
+
+  it('formats human X-axis date labels', () => {
+    expect(formatChartAxisLabel('2026-10-10')).toBe('Oct 10')
+    expect(formatChartAxisLabel('2026-11-05', { range: '7d' })).toMatch(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/)
+    expect(
+      formatChartAxisLabel('2026-01-15', {
+        allLabels: ['2026-01-15', '2026-03-01', '2026-06-01', '2026-09-01'],
+      }),
+    ).toBe('Jan')
+    expect(formatChartAxisLabel('Qualify')).toBe('Qualify')
+  })
+
+  it('keeps funnel conversion ≤100% and tapers stage values', () => {
+    expect(funnelConversionPct(14, 6)).toBe(100)
+    expect(funnelConversionPct(6, 10)).toBe(60)
+    expect(taperFunnelValues([10, 6, 14, 10, 2])).toEqual([10, 6, 6, 6, 2])
   })
 
   it('writes decision insights for categories and QC hold rate', () => {
@@ -53,5 +73,15 @@ describe('decision-ready chart series', () => {
     const qc = qcStatusMix(store)
     expect(qc.some((p) => p.label === 'QC Hold' && p.color === QC_STATUS_COLORS['QC Hold'])).toBe(true)
     expect(qc.some((p) => p.label === 'Released' && p.color === QC_STATUS_COLORS.Released)).toBe(true)
+  })
+
+  it('builds a non-increasing CRM conversion funnel', () => {
+    resetStore()
+    const funnel = crmFunnel(useStore())
+    expect(funnel[0]!.value).toBeGreaterThanOrEqual(8)
+    for (let i = 1; i < funnel.length; i++) {
+      expect(funnel[i]!.value).toBeLessThanOrEqual(funnel[i - 1]!.value)
+      expect(funnelConversionPct(funnel[i]!.value, funnel[i - 1]!.value)).toBeLessThanOrEqual(100)
+    }
   })
 })

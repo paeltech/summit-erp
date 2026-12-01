@@ -1,6 +1,7 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'shopfloor' })
-const data = await $fetch('/api/procurement')
+const data = await api('/api/procurement')
 const pendingTrips = computed(() => data.trips.filter((t) => t.status !== 'Received'))
 const tripId = ref(pendingTrips.value[0]?.id || '')
 const supplierLot = ref('')
@@ -16,7 +17,7 @@ async function submit() {
   message.value = ''
   saving.value = true
   try {
-    const res = await $fetch('/api/procurement/receive', {
+    const res = await api('/api/procurement/receive', {
       method: 'POST',
       body: {
         tripId: tripId.value,

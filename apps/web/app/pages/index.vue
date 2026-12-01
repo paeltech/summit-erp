@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
@@ -10,7 +11,7 @@ const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('h
 
 const { data, pending, error, refresh: refreshHome } = await useAsyncData(
   'dashboard-home',
-  () => $fetch('/api/dashboard/home', { query: queryParams.value }),
+  () => api('/api/dashboard/home', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -103,6 +104,7 @@ const assistActions = computed(() =>
           y-axis-label="Spend"
           unit="M TZS"
           mode="grouped"
+          :range="filters.range"
           :categories="data.spendByCategoryOverTime.categories"
           :series="data.spendByCategoryOverTime.series"
         />
@@ -114,16 +116,16 @@ const assistActions = computed(() =>
           x-axis-label="Receipt date"
           y-axis-label="Volume"
           unit="L / ea"
+          :range="filters.range"
           :data="data.inboundChart"
         />
-        <ChartsSummitBarChart
+        <ChartsSummitDonutChart
           v-if="data.pipelineChart?.length"
           title="Open pipeline by stage"
           metric-id="pipeline-value"
           href="/sell-and-settle/crm/pipeline"
-          x-axis-label="Pipeline stage"
-          y-axis-label="Open value"
-          unit="M TZS"
+          total-label="M TZS"
+          subtitle="Open value mix by stage"
           :data="data.pipelineChart"
         />
         <ChartsSummitDonutChart

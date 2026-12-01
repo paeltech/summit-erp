@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config-inventory', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-inventory', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'inventory-overview',
-  () => $fetch('/api/inventory', { query: queryParams.value }),
+  () => api('/api/inventory', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 

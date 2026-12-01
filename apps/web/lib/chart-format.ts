@@ -2,10 +2,10 @@
 
 export const CHART_PALETTE = [
   '#8f6b28', // brand gold
-  '#3d1819', // noir / deep burgundy
+  '#6b1e23', // wine red (brand)
   '#1f6b5a', // estate teal
-  '#c45c26', // copper
-  '#6b1e23', // wine red
+  '#c45c26', // copper accent
+  '#3d1819', // noir / deep burgundy
 ] as const
 
 export const QC_STATUS_COLORS: Record<string, string> = {
@@ -15,6 +15,9 @@ export const QC_STATUS_COLORS: Record<string, string> = {
   Rejected: '#6b1e23',
   Unknown: '#5b6570',
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
 /** Nice ceiling with ~8% headroom — avoids 26.8k → 50k waste. */
 export function niceCeil(n: number): number {
@@ -45,6 +48,77 @@ export function formatChartTick(value: number): string {
 
 export function paletteColor(index: number): string {
   return CHART_PALETTE[index % CHART_PALETTE.length]!
+}
+
+/** Parse chart category strings: ISO date, MM-DD, or passthrough labels. */
+export function parseChartDate(raw: string): Date | null {
+  const s = (raw || '').trim()
+  if (!s) return null
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const d = new Date(`${s.slice(0, 10)}T12:00:00`)
+    return Number.isNaN(d.getTime()) ? null : d
+  }
+  if (/^\d{2}-\d{2}$/.test(s)) {
+    const year = new Date().getFullYear()
+    const d = new Date(`${year}-${s}T12:00:00`)
+    return Number.isNaN(d.getTime()) ? null : d
+  }
+  return null
+}
+
+/**
+ * Human X-axis labels: `Oct 10`, `Mon`/`Tue` (7d), or `Jan` (wide month span).
+ * Non-dates (Qualify, Open, …) pass through unchanged.
+ */
+export function formatChartAxisLabel(
+  raw: string,
+  opts?: { range?: string; allLabels?: string[] },
+): string {
+  const d = parseChartDate(raw)
+  if (!d) return raw
+
+  const siblings = (opts?.allLabels || [])
+    .map(parseChartDate)
+    .filter((x): x is Date => Boolean(x))
+  const rangeHint = (opts?.range || '').toLowerCase()
+
+  if (rangeHint === '7d' || (siblings.length >= 2 && spanDays(siblings) <= 10)) {
+    return WEEKDAYS[d.getDay()]!
+  }
+  if (
+    rangeHint === '90d' ||
+    rangeHint === 'all' ||
+    (siblings.length >= 2 && spanDays(siblings) >= 60 && distinctMonths(siblings) >= 3)
+  ) {
+    return MONTHS[d.getMonth()]!
+  }
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}`
+}
+
+function spanDays(dates: Date[]): number {
+  const times = dates.map((d) => d.getTime())
+  return (Math.max(...times) - Math.min(...times)) / 86_400_000
+}
+
+function distinctMonths(dates: Date[]): number {
+  return new Set(dates.map((d) => `${d.getFullYear()}-${d.getMonth()}`)).size
+}
+
+/** Prior-stage conversion; never reports nonsense >100% for a funnel. */
+export function funnelConversionPct(current: number, previous: number | undefined): number {
+  if (previous == null) return 100
+  if (previous <= 0) return current > 0 ? 0 : 100
+  return Math.min(100, Math.round((current / previous) * 100))
+}
+
+/** Enforce non-increasing funnel stage values for conversion visuals. */
+export function taperFunnelValues(values: number[]): number[] {
+  let cap = Number.POSITIVE_INFINITY
+  return values.map((v) => {
+    const next = Math.max(0, Math.min(v, cap))
+    cap = next
+    return next
+  })
 }
 
 export function insightTopCategory(

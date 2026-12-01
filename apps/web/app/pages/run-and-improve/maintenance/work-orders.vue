@@ -1,14 +1,15 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh, can } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('run')
-const { data: config } = await useAsyncData('workspace-config-maint-wos', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-maint-wos', () => api('/api/config'))
 const { data, pending, error, refresh: refreshData } = await useAsyncData(
   'maintenance-wos',
-  () => $fetch('/api/maintenance', { query: queryParams.value }),
+  () => api('/api/maintenance', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 

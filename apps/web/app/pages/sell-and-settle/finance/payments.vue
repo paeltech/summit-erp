@@ -1,9 +1,10 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await $fetch('/api/finance')
+const data = await api('/api/finance')
 
 const invoiceId = ref(data.invoices.find((i) => i.balance > 0)?.id || '')
 const amount = ref(0)
@@ -24,7 +25,7 @@ async function postPayment() {
   error.value = ''
   message.value = ''
   try {
-    await $fetch('/api/finance/payments', {
+    await api('/api/finance/payments', {
       method: 'POST',
       body: {
         invoiceId: invoiceId.value,

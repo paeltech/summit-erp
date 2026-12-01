@@ -1,13 +1,14 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh: refreshSession } = useSession()
 await refreshSession()
 if (!user.value) await navigateTo('/auth/sign-in')
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('sell')
-const { data: config } = await useAsyncData('workspace-config', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'crm-overview',
-  () => $fetch('/api/crm', { query: queryParams.value }),
+  () => api('/api/crm', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -71,13 +72,12 @@ const decisions = computed(() => {
         <DomainKpiCard v-for="kpi in data.kpis" :key="kpi.label" v-bind="kpi" />
       </div>
       <div class="grid gap-4 lg:grid-cols-3">
-        <ChartsSummitBarChart
+        <ChartsSummitDonutChart
           title="Pipeline by stage (M TZS)"
           metric-id="pipeline-value"
           href="/sell-and-settle/crm/pipeline"
-          x-axis-label="Stage"
-          y-axis-label="Open value"
-          unit="M TZS"
+          total-label="M TZS"
+          subtitle="Open value mix by stage"
           :data="data.pipelineChart"
         />
         <ChartsSummitFunnelChart

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await $fetch('/api/procurement')
+const data = await api('/api/procurement')
 const supplier = computed(() => data.suppliers.find((s) => s.id === route.params.id))
 const orders = computed(() => data.purchaseOrders.filter((p) => p.supplierId === route.params.id))
 </script>

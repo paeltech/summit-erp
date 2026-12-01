@@ -1,6 +1,7 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await $fetch('/api/procurement')
+const data = await api('/api/procurement')
 const openPos = computed(() => data.purchaseOrders.filter((p) => p.status !== 'Closed'))
 const purchaseOrderId = ref(openPos.value[0]?.id || '')
 const vehicle = ref('T 000 ABC')
@@ -14,7 +15,7 @@ async function submit() {
   error.value = ''
   saving.value = true
   try {
-    await $fetch('/api/procurement/trips', {
+    await api('/api/procurement/trips', {
       method: 'POST',
       body: {
         purchaseOrderId: purchaseOrderId.value,

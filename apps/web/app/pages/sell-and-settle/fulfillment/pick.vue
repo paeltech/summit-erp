@@ -1,9 +1,10 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'shopfloor' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await $fetch('/api/fulfillment')
+const data = await api('/api/fulfillment')
 
 const salesOrderId = ref(data.salesOrders.find((so) => so.status === 'Approved')?.id || '')
 const cases = ref(1)
@@ -14,7 +15,7 @@ async function submitPick() {
   error.value = ''
   success.value = ''
   try {
-    await $fetch('/api/fulfillment/pick', {
+    await api('/api/fulfillment/pick', {
       method: 'POST',
       body: {
         salesOrderId: salesOrderId.value,

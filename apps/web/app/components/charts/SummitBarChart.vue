@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   chartTicks,
+  formatChartAxisLabel,
   formatChartTick,
   insightConcentration,
   insightTopCategory,
@@ -19,6 +20,7 @@ const props = withDefaults(
     xAxisLabel?: string
     yAxisLabel?: string
     insight?: string
+    range?: string
   }>(),
   {
     xAxisLabel: 'Category',
@@ -28,10 +30,24 @@ const props = withDefaults(
 
 const CHART_H = 168
 
+type TipState = {
+  x: number
+  y: number
+  title: string
+  rows: { color?: string; label: string; value: string; pct?: string }[]
+} | null
+
+const tip = ref<TipState>(null)
+const rootEl = ref<HTMLElement | null>(null)
+
 const points = computed(() =>
   (props.data || []).map((d, i) => ({
     ...d,
     color: d.color || paletteColor(i),
+    axisLabel: formatChartAxisLabel(d.label, {
+      range: props.range,
+      allLabels: (props.data || []).map((p) => p.label),
+    }),
   })),
 )
 const hasData = computed(() => points.value.some((d) => d.value > 0))
@@ -55,6 +71,29 @@ function pct(part: number) {
   if (!grandTotal.value) return 0
   return Math.round((part / grandTotal.value) * 100)
 }
+
+function showTip(e: MouseEvent, item: (typeof points.value)[number]) {
+  const root = rootEl.value
+  if (!root) return
+  const rect = root.getBoundingClientRect()
+  tip.value = {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top,
+    title: item.axisLabel,
+    rows: [
+      {
+        color: item.color,
+        label: props.yAxisLabel || 'Value',
+        value: `${formatChartTick(item.value)}${props.unit ? ` ${props.unit}` : ''}`,
+        pct: `${pct(item.value)}%`,
+      },
+    ],
+  }
+}
+
+function hideTip() {
+  tip.value = null
+}
 </script>
 
 <template>
@@ -69,7 +108,15 @@ function pct(part: number) {
     :empty="!points.length || !hasData"
     empty-text="No values in this period — adjust filters or post source records."
   >
-    <div class="space-y-3">
+    <div ref="rootEl" class="relative space-y-3">
+      <ChartsChartTip
+        :visible="!!tip"
+        :x="tip?.x"
+        :y="tip?.y"
+        :title="tip?.title"
+        :rows="tip?.rows"
+      />
+
       <p class="text-[11px] font-medium text-muted">{{ yAxisLabel }}{{ unit ? ` (${unit})` : '' }}</p>
       <div class="flex gap-2">
         <div
@@ -88,16 +135,17 @@ function pct(part: number) {
                 v-for="item in points"
                 :key="item.label"
                 class="flex h-full min-w-[3rem] flex-1 flex-col items-center justify-end gap-1"
+                @mousemove="showTip($event, item)"
+                @mouseleave="hideTip"
               >
                 <span class="text-[10px] font-semibold tabular-nums text-ink">{{ formatChartTick(item.value) }}</span>
                 <div
-                  class="w-full max-w-[56px] rounded-t-md transition-[height] duration-300"
+                  class="w-full max-w-[56px] rounded-t-md transition-[height,filter] duration-300"
                   :style="{
                     height: `${barHeight(item.value)}px`,
                     backgroundColor: item.color,
                     minHeight: item.value > 0 ? '10px' : '0',
                   }"
-                  :title="`${item.label}: ${item.value}${unit ? ` ${unit}` : ''}`"
                 />
               </div>
             </div>
@@ -109,7 +157,7 @@ function pct(part: number) {
               class="min-w-[3rem] flex-1 text-center text-[11px] font-medium leading-tight text-ink"
               :title="item.label"
             >
-              {{ item.label }}
+              {{ item.axisLabel }}
             </span>
           </div>
           <p class="mt-1 text-center text-[11px] font-medium text-muted">{{ xAxisLabel }}</p>
@@ -122,17 +170,17 @@ function pct(part: number) {
           :key="`leg-${item.label}`"
           class="flex items-center gap-2 rounded-md border border-border bg-shell/70 px-2.5 py-1.5 text-xs"
         >
-          <span class="size-2.5 shrink-0 rounded-sm" :style="{ backgroundColor: item.color }" />
-          <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ item.label }}</span>
+          <span class="h-4 w-1 shrink-0 rounded-full" :style="{ backgroundColor: item.color }" />
+          <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ item.axisLabel }}</span>
           <span class="font-semibold tabular-nums text-ink">{{ formatChartTick(item.value) }}</span>
-          <span class="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted">
+          <span class="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-accent-foreground">
             {{ pct(item.value) }}%
           </span>
         </li>
       </ul>
 
       <p v-if="autoInsight" class="rounded-md border border-border bg-shell px-2.5 py-1.5 text-[11px] leading-snug text-ink">
-        <span class="font-semibold text-muted">Insight · </span>{{ autoInsight }}
+        <span class="font-semibold text-brand-gold">Insight · </span>{{ autoInsight }}
       </p>
     </div>
   </ChartsChartFrame>

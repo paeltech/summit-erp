@@ -1,14 +1,15 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('run')
-const { data: config } = await useAsyncData('workspace-config-reports', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-reports', () => api('/api/config'))
 const { data, pending, error, refresh: refreshData } = await useAsyncData(
   'analytics-reports',
-  () => $fetch('/api/analytics', { query: queryParams.value }),
+  () => api('/api/analytics', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -54,10 +55,12 @@ const reports = computed(() =>
           href="/make-and-trace/procurement/receipts"
           :data="data.inboundChart"
         />
-        <ChartsSummitBarChart
+        <ChartsSummitDonutChart
           title="Pipeline by stage (M TZS)"
           metric-id="pipeline-value"
           href="/sell-and-settle/crm/pipeline"
+          total-label="M TZS"
+          subtitle="Open value mix by stage"
           :data="data.pipelineChart"
         />
         <ChartsSummitDonutChart

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config-production', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-production', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'production-overview',
-  () => $fetch('/api/production', { query: queryParams.value }),
+  () => api('/api/production', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -81,6 +82,7 @@ const statusMix = computed(() => {
           x-axis-label="Close date"
           y-axis-label="Output qty"
           mode="grouped"
+          :range="filters.range"
           :categories="data.outputByProductOverTime?.categories || []"
           :series="data.outputByProductOverTime?.series || []"
         />

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await $fetch('/api/analytics')
+const data = await api('/api/analytics')
 </script>
 
 <template>

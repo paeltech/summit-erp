@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   chartTicks,
+  formatChartAxisLabel,
   formatChartTick,
   insightGroupedLead,
   niceCeil,
@@ -27,6 +28,7 @@ const props = withDefaults(
     /** Grouped is the default for side-by-side category compare (SEN-18). */
     mode?: 'stacked' | 'grouped'
     insight?: string
+    range?: string
   }>(),
   {
     xAxisLabel: 'Date',
@@ -37,12 +39,28 @@ const props = withDefaults(
 
 const CHART_H = 168
 
+type TipState = {
+  x: number
+  y: number
+  title: string
+  rows: { color?: string; label: string; value: string; pct?: string }[]
+} | null
+
+const tip = ref<TipState>(null)
+const rootEl = ref<HTMLElement | null>(null)
+
 const activeSeries = computed(() =>
   props.series.filter((s) => s.values.some((v) => v > 0)),
 )
 
 const hasData = computed(
   () => props.categories.length > 0 && activeSeries.value.length > 0,
+)
+
+const axisLabels = computed(() =>
+  props.categories.map((cat) =>
+    formatChartAxisLabel(cat, { range: props.range, allLabels: props.categories }),
+  ),
 )
 
 const grandTotal = computed(() =>
@@ -92,6 +110,33 @@ function pct(part: number) {
   if (!grandTotal.value) return 0
   return Math.round((part / grandTotal.value) * 100)
 }
+
+function showCategoryTip(e: MouseEvent, catIdx: number) {
+  const root = rootEl.value
+  if (!root) return
+  const rect = root.getBoundingClientRect()
+  const catTotal = activeSeries.value.reduce((s, ser) => s + (ser.values[catIdx] || 0), 0)
+  tip.value = {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top,
+    title: axisLabels.value[catIdx] || props.categories[catIdx] || '',
+    rows: activeSeries.value
+      .map((s) => {
+        const value = s.values[catIdx] || 0
+        return {
+          color: s.color,
+          label: s.label,
+          value: `${formatChartTick(value)}${props.unit ? ` ${props.unit}` : ''}`,
+          pct: catTotal ? `${Math.round((value / catTotal) * 100)}%` : '0%',
+        }
+      })
+      .filter((r) => r.value !== `0${props.unit ? ` ${props.unit}` : ''}`),
+  }
+}
+
+function hideTip() {
+  tip.value = null
+}
 </script>
 
 <template>
@@ -106,7 +151,15 @@ function pct(part: number) {
     :empty="!hasData"
     empty-text="No multi-series values in this period — post receipts across categories to populate."
   >
-    <div class="space-y-3">
+    <div ref="rootEl" class="relative space-y-3">
+      <ChartsChartTip
+        :visible="!!tip"
+        :x="tip?.x"
+        :y="tip?.y"
+        :title="tip?.title"
+        :rows="tip?.rows"
+      />
+
       <p class="text-[11px] font-medium text-muted">{{ yAxisLabel }}{{ unit ? ` (${unit})` : '' }}</p>
       <div class="flex gap-2">
         <div
@@ -126,6 +179,8 @@ function pct(part: number) {
                 v-for="(cat, catIdx) in categories"
                 :key="cat"
                 class="flex h-full min-w-[2.25rem] flex-1 flex-col items-center justify-end"
+                @mousemove="showCategoryTip($event, catIdx)"
+                @mouseleave="hideTip"
               >
                 <div class="flex w-full max-w-[48px] flex-col-reverse overflow-hidden rounded-t-md">
                   <div
@@ -133,7 +188,6 @@ function pct(part: number) {
                     :key="`${cat}-${seg.id}`"
                     class="w-full"
                     :style="{ height: `${barHeight(seg.value)}px`, backgroundColor: seg.color }"
-                    :title="`${cat} · ${seg.label}: ${formatChartTick(seg.value)}${unit ? ` ${unit}` : ''}`"
                   />
                 </div>
               </div>
@@ -144,6 +198,8 @@ function pct(part: number) {
                 v-for="(cat, catIdx) in categories"
                 :key="cat"
                 class="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5"
+                @mousemove="showCategoryTip($event, catIdx)"
+                @mouseleave="hideTip"
               >
                 <div
                   v-for="s in activeSeries"
@@ -154,18 +210,18 @@ function pct(part: number) {
                     backgroundColor: s.color,
                     maxWidth: '16px',
                   }"
-                  :title="`${cat} · ${s.label}: ${formatChartTick(s.values[catIdx] || 0)}${unit ? ` ${unit}` : ''}`"
                 />
               </div>
             </div>
           </div>
           <div class="mt-2 flex gap-2 border-t border-border pt-2">
             <span
-              v-for="cat in categories"
-              :key="`x-${cat}`"
+              v-for="(label, i) in axisLabels"
+              :key="`x-${categories[i]}`"
               class="min-w-[2.25rem] flex-1 truncate text-center text-[11px] font-medium text-ink"
+              :title="categories[i]"
             >
-              {{ cat }}
+              {{ label }}
             </span>
           </div>
           <p class="mt-1 text-center text-[11px] font-medium text-muted">{{ xAxisLabel }}</p>
@@ -178,17 +234,17 @@ function pct(part: number) {
           :key="s.id"
           class="flex items-center gap-2 rounded-md border border-border bg-shell/70 px-2.5 py-1.5 text-xs"
         >
-          <span class="size-2.5 shrink-0 rounded-sm" :style="{ backgroundColor: s.color }" />
+          <span class="h-4 w-1 shrink-0 rounded-full" :style="{ backgroundColor: s.color }" />
           <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ s.label }}</span>
           <span class="font-semibold tabular-nums text-ink">{{ formatChartTick(s.total) }}</span>
-          <span class="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted">
+          <span class="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-accent-foreground">
             {{ pct(s.total) }}%
           </span>
         </li>
       </ul>
 
       <p v-if="autoInsight" class="rounded-md border border-border bg-shell px-2.5 py-1.5 text-[11px] leading-snug text-ink">
-        <span class="font-semibold text-muted">Insight · </span>{{ autoInsight }}
+        <span class="font-semibold text-brand-gold">Insight · </span>{{ autoInsight }}
       </p>
     </div>
   </ChartsChartFrame>

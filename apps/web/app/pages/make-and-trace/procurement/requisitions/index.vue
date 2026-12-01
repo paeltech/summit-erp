@@ -1,6 +1,7 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await $fetch('/api/procurement')
+const data = await api('/api/procurement')
 </script>
 
 <template>

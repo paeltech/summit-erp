@@ -1,6 +1,7 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await $fetch('/api/production')
+const data = await api('/api/production')
 const selectedId = ref(data.definitions[0]?.id || '')
 const selected = computed(() => data.definitions.find((d) => d.id === selectedId.value) || data.definitions[0])
 </script>

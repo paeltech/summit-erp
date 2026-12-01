@@ -1,9 +1,10 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'shopfloor' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await $fetch('/api/fulfillment')
+const data = await api('/api/fulfillment')
 
 const salesOrderId = ref(data.salesOrders.find((so) => so.status === 'Picked')?.id || '')
 const podSigned = ref(false)
@@ -14,7 +15,7 @@ async function submitDispatch() {
   error.value = ''
   success.value = ''
   try {
-    const result = await $fetch('/api/fulfillment/dispatch', {
+    const result = await api('/api/fulfillment/dispatch', {
       method: 'POST',
       body: {
         salesOrderId: salesOrderId.value,

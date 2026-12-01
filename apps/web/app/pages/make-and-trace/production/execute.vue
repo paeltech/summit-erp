@@ -1,6 +1,7 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'shopfloor' })
-const data = await $fetch('/api/production')
+const data = await api('/api/production')
 const workOrderId = ref(data.workOrders[0]?.id || '')
 const tankId = ref(data.tanks[0]?.id || '')
 const actualLitres = ref(500)
@@ -11,7 +12,7 @@ async function submit() {
   error.value = ''
   saving.value = true
   try {
-    const res = await $fetch('/api/production/execute', {
+    const res = await api('/api/production/execute', {
       method: 'POST',
       body: {
         workOrderId: workOrderId.value,

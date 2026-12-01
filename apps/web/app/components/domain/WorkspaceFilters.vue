@@ -52,7 +52,7 @@ const showGlobals = computed(() => !props.hideGlobals)
 const showListFilters = computed(() => props.scope !== 'home' && props.showSearch !== false)
 
 const selectClass =
-  'h-8 min-w-[9rem] rounded-md border border-border bg-shell px-2.5 text-[13px] text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30'
+  'summit-select h-8 min-w-[9rem] rounded-md border border-border bg-shell px-2.5 text-[13px] text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30'
 
 const scopeHint = computed(() => {
   switch (props.scope) {

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config-quality', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-quality', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'quality-overview',
-  () => $fetch('/api/quality', { query: queryParams.value }),
+  () => api('/api/quality', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 

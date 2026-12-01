@@ -1,14 +1,15 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('sell')
-const { data: config } = await useAsyncData('workspace-config-pipeline', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config-pipeline', () => api('/api/config'))
 const { data, pending, error, refresh: refreshData } = await useAsyncData(
   'crm-pipeline',
-  () => $fetch('/api/crm', { query: queryParams.value }),
+  () => api('/api/crm', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 const view = ref<'board' | 'list'>('board')
@@ -56,10 +57,12 @@ const boardStages = ['Qualify', 'Proposal', 'Negotiation']
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <template v-else-if="data">
       <div class="grid gap-4 lg:grid-cols-2">
-        <ChartsSummitBarChart
+        <ChartsSummitDonutChart
           title="Pipeline by stage (M TZS)"
           metric-id="pipeline-value"
           href="/sell-and-settle/crm/pipeline"
+          total-label="M TZS"
+          subtitle="Open value mix by stage"
           :data="data.pipelineChart"
         />
         <ChartsSummitFunnelChart

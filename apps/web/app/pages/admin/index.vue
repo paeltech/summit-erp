@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
@@ -7,7 +8,7 @@ if (!user.value) await navigateTo('/auth/sign-in')
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let data: any = null
 try {
-  data = await $fetch('/api/admin')
+  data = await api('/api/admin')
 } catch {
   data = null
 }

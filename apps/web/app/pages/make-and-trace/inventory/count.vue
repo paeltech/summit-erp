@@ -1,6 +1,7 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const inventory = await $fetch('/api/inventory')
+const inventory = await api('/api/inventory')
 const notes = ref('')
 const submitted = ref(false)
 </script>

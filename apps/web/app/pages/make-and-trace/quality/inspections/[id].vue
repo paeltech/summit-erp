@@ -1,7 +1,8 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await $fetch('/api/quality')
+const data = await api('/api/quality')
 const inspection = computed(() => data.inspections.find((i) => i.id === route.params.id))
 const alcohol = ref(12.5)
 const ph = ref(3.4)
@@ -26,7 +27,7 @@ async function submit() {
   error.value = ''
   saving.value = true
   try {
-    await $fetch('/api/quality/disposition', {
+    await api('/api/quality/disposition', {
       method: 'POST',
       body: {
         inspectionId: inspection.value.id,

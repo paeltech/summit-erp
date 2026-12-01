@@ -1,10 +1,11 @@
 <script setup lang="ts">
+const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const { filters, queryParams, setFilter, resetFilters } = useWorkspaceFilters('make')
-const { data: config } = await useAsyncData('workspace-config', () => $fetch('/api/config'))
+const { data: config } = await useAsyncData('workspace-config', () => api('/api/config'))
 const { data, pending, error, refresh } = await useAsyncData(
   'procurement-overview',
-  () => $fetch('/api/procurement', { query: queryParams.value }),
+  () => api('/api/procurement', { query: queryParams.value }),
   { watch: [queryParams] },
 )
 
@@ -75,6 +76,7 @@ const decisions = computed(() =>
           y-axis-label="Spend"
           unit="M TZS"
           mode="grouped"
+          :range="filters.range"
           :categories="data.spendByCategoryOverTime?.categories || []"
           :series="data.spendByCategoryOverTime?.series || []"
         />
@@ -84,6 +86,7 @@ const decisions = computed(() =>
           href="/make-and-trace/procurement/receipts"
           x-axis-label="Receipt date"
           y-axis-label="Quantity received"
+          :range="filters.range"
           :categories="data.inboundByCategoryOverTime?.categories || []"
           :series="data.inboundByCategoryOverTime?.series || []"
         />
@@ -93,6 +96,7 @@ const decisions = computed(() =>
           href="/make-and-trace/procurement/receipts"
           x-axis-label="Receipt date"
           y-axis-label="Quantity received"
+          :range="filters.range"
           :data="data.inboundChart"
         />
         <ChartsSummitBarChart

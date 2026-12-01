@@ -2,6 +2,7 @@ import { useStore } from '../../domain/store'
 import { requireUser } from '../../utils/session'
 import { assertCan } from '../../domain/permissions'
 import { crmFunnel, pipelineByStage } from '../../domain/charts'
+import { paletteColor } from '../../../lib/chart-format'
 import {
   facilityInScope,
   inRange,
@@ -67,12 +68,12 @@ export default defineEventHandler(async (event) => {
 
   const pipelineChart = stages
     .filter((s) => s === 'Qualify' || s === 'Proposal' || s === 'Negotiation')
-    .map((stage) => ({
+    .map((stage, i) => ({
       label: stage,
       value: Math.round(
         openOpps.filter((o) => o.stage === stage).reduce((s, o) => s + o.amount, 0) / 1_000_000,
       ),
-      color: 'var(--color-chart-2)',
+      color: paletteColor(i),
     }))
 
   const leads = store.leads.filter(
