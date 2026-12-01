@@ -73,12 +73,40 @@ Promote credentials with:
 # If you still have summiterp-credentials.env, rename/copy it to .env then set DEMO_MODE=false
 ```
 
+## Cloudflare Workers
+
+Deploy target: Nitro `cloudflare_module` → Worker `summit-erp` on account `b4cf2419d2ee94871ee3092b6ba639b2`.
+
+```bash
+# one-time
+npx wrangler login
+export CLOUDFLARE_ACCOUNT_ID=b4cf2419d2ee94871ee3092b6ba639b2
+
+# deploy (builds + wrangler deploy). workers.dev URLs are public unless Access is set.
+# Use `pnpm run deploy` or `pnpm cf:deploy` — bare `pnpm deploy` is a pnpm workspace command.
+pnpm run deploy
+```
+
+Optional Layerbase secrets (names only; never commit values):
+
+```bash
+printf '%s' "$DATABASE_URL" | npx wrangler secret put DATABASE_URL
+printf '%s' "$BETTER_AUTH_SECRET" | npx wrangler secret put BETTER_AUTH_SECRET
+printf '%s' "$BETTER_AUTH_URL" | npx wrangler secret put BETTER_AUTH_URL
+# then set DEMO_MODE=false in wrangler.jsonc vars (or dashboard) for persistence
+```
+
+`wrangler.jsonc` ships `DEMO_MODE=false` / `NUXT_PUBLIC_DEMO_MODE=false` so Workers use Layerbase. Requires secrets below.
+
 ## Scripts
 
 | Command | Purpose |
 |---|---|
 | `pnpm dev` | Local development |
 | `pnpm build` | Production build |
+| `pnpm preview` | Cloudflare Workers local preview (`build` + `wrangler dev`) |
+| `pnpm deploy` | Build + deploy to Cloudflare Workers |
+| `pnpm cf-typegen` | Generate Wrangler binding types |
 | `pnpm test` | Domain unit tests |
 | `pnpm db:generate` | Drizzle migration files |
 | `pnpm db:push` | Full drizzle-kit push (may prompt on Auth tables) |

@@ -54,8 +54,7 @@ async function submit() {
     <div class="mt-4 space-y-2 text-xs text-muted">
       <p v-if="demoMode">Demo RBAC personas (password <span class="font-medium text-ink">summit123</span>):</p>
       <p v-else>
-        Seeded local admin: admin@summit.local / summit123. Domain data still uses the in-memory demo store;
-        Layerbase holds auth (+ optional additive ERP tables).
+        Seeded local admin: admin@summit.local / summit123. Auth and domain journeys persist in Layerbase Postgres.
       </p>
       <div v-if="demoMode" class="flex flex-wrap gap-2">
         <button

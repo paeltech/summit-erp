@@ -11,10 +11,16 @@ coverage/
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars*
 **/summiterp-credentials.env
 **/*credentials*.env
 *.pem
 *.key
+
+# Cloudflare / Wrangler local state
+.wrangler/
+apps/web/.wrangler/
 
 # OS / editor
 .DS_Store
