@@ -96,7 +96,7 @@ printf '%s' "$BETTER_AUTH_URL" | npx wrangler secret put BETTER_AUTH_URL
 # then set DEMO_MODE=false in wrangler.jsonc vars (or dashboard) for persistence
 ```
 
-Default `wrangler.jsonc` ships `DEMO_MODE=true` for a safe public test posture.
+`wrangler.jsonc` ships `DEMO_MODE=false` / `NUXT_PUBLIC_DEMO_MODE=false` so Workers use Layerbase. Requires secrets below.
 
 ## Scripts
 
