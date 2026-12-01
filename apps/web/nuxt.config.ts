@@ -1,10 +1,19 @@
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
-  compatibilityDate: '2025-11-14',
+  compatibilityDate: '2026-12-01',
   future: { compatibilityVersion: 4 },
   css: ['~/assets/css/main.css'],
   modules: ['nuxt-charts'],
+  nitro: {
+    preset: 'cloudflare_module',
+    cloudflare: {
+      deployConfig: true,
+      nodeCompat: true,
+    },
+  },
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {
@@ -38,5 +47,26 @@ export default defineNuxtConfig({
   typescript: {
     strict: true,
     typeCheck: false,
+  },
+  // Cloudflare applies every matching _headers rule; keep most-specific Cache-Control.
+  hooks: {
+    'nitro:init'(nitro) {
+      nitro.hooks.hook('compiled', async () => {
+        const base = nitro.options.baseURL.replace(/\/$/, '')
+        const rules = Object.entries(nitro.options.routeRules)
+          .filter(([, rule]) => rule.headers)
+          .sort(([a], [b]) => a.split('/').length - b.split('/').length)
+          .map(([path, rule]) =>
+            [
+              base + path.replace('/**', '/*'),
+              ...Object.entries(rule.headers!).flatMap(([name, value]) => [
+                `  ! ${name}`,
+                `  ${name}: ${value}`,
+              ]),
+            ].join('\n'),
+          )
+        await writeFile(join(nitro.options.output.publicDir, '_headers'), `${rules.join('\n')}\n`)
+      })
+    },
   },
 })

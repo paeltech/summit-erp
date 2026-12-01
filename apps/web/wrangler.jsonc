@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "summit-erp",
+  "account_id": "b4cf2419d2ee94871ee3092b6ba639b2",
+  // Nitro generates main + assets into .output/server/wrangler.json — do not set them here.
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  // Public workers.dev URL is a test/demo surface unless Access is configured.
+  "vars": {
+    "DEMO_MODE": "true"
+  }
+}
