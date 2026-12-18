@@ -187,6 +187,44 @@ const statements = [
     "idempotency_key" text
   )`,
   `ALTER TABLE "journal_events" ADD COLUMN IF NOT EXISTS "actor_name" text DEFAULT '' NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS "cms_product_content" (
+    "id" text PRIMARY KEY NOT NULL,
+    "product_id" text NOT NULL,
+    "marketing_description" text DEFAULT '' NOT NULL,
+    "tasting_notes" text DEFAULT '' NOT NULL,
+    "food_pairing" text DEFAULT '' NOT NULL,
+    "serving_recommendations" text DEFAULT '' NOT NULL,
+    "seo_title" text DEFAULT '' NOT NULL,
+    "seo_description" text DEFAULT '' NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "updated_by" text DEFAULT '' NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "cms_product_media" (
+    "id" text PRIMARY KEY NOT NULL,
+    "product_id" text NOT NULL,
+    "r2_key" text NOT NULL,
+    "url" text NOT NULL,
+    "alt" text DEFAULT '' NOT NULL,
+    "sort_order" integer DEFAULT 0 NOT NULL,
+    "approved" boolean DEFAULT false NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "cms_publish_state" (
+    "product_id" text PRIMARY KEY NOT NULL,
+    "status" text DEFAULT 'draft' NOT NULL,
+    "published_at" timestamp with time zone,
+    "published_by" text,
+    "publish_version" integer DEFAULT 0 NOT NULL,
+    "snapshot_id" text
+  )`,
+  `CREATE TABLE IF NOT EXISTS "cms_published_snapshots" (
+    "id" text PRIMARY KEY NOT NULL,
+    "product_id" text NOT NULL,
+    "publish_version" integer NOT NULL,
+    "payload" jsonb NOT NULL,
+    "published_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "published_by" text DEFAULT '' NOT NULL,
+    "status" text DEFAULT 'published' NOT NULL
+  )`,
 ]
 
 try {
@@ -195,11 +233,11 @@ try {
   }
   const tables = await sql`
     select table_name from information_schema.tables
-    where table_schema = 'public' and table_name like 'erp_%'
+    where table_schema = 'public' and (table_name like 'erp_%' or table_name like 'cms_%')
     order by table_name`
   console.log(JSON.stringify({
     ok: true,
-    erpTables: tables.map((t) => t.table_name),
+    tables: tables.map((t) => t.table_name),
     count: tables.length,
   }, null, 2))
 } finally {

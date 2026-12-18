@@ -13,7 +13,7 @@ function erpUserFromEmail(email: string, name: string, id: string): User {
     id,
     email,
     name: name || email,
-    role: 'admin' as Role,
+    role: 'unassigned' as Role,
     facilityId: store.facilities[0]?.id || 'fac-moshi',
     password: '',
   }

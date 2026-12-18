@@ -32,7 +32,7 @@ describe('demo seed volume', () => {
 
   it('seeds enough records for chart-ready module overviews', () => {
     const store = useStore()
-    expect(SEED_VERSION).toMatch(/modern-ops|charts|fg-materials|wine-attrs/)
+    expect(SEED_VERSION).toMatch(/modern-ops|charts|fg-materials|wine-attrs|cms/)
     expect(store.receipts.length).toBeGreaterThanOrEqual(25)
     expect(store.incomingLots.length).toBeGreaterThanOrEqual(25)
     expect(store.tanks.length).toBeGreaterThanOrEqual(4)
@@ -60,7 +60,7 @@ describe('demo seed volume', () => {
       expect(wine?.origin, `${id} origin`).toBeTruthy()
       expect(wine?.abv, `${id} abv`).toBeGreaterThan(0)
     }
-    expect(SEED_VERSION).toMatch(/wine-attrs/)
+    expect(SEED_VERSION).toMatch(/wine-attrs|cms/)
     expect(store.purchaseOrders.some((p) => store.products.find((x) => x.id === p.productId)?.family === 'bottles')).toBe(true)
     expect(store.purchaseOrders.some((p) => (p.lines?.length || 0) > 1)).toBe(true)
     const redBom = store.workDefinitions.find((d) => d.id === 'WD-RED-1')

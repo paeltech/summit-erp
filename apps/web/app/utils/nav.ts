@@ -19,6 +19,19 @@ export type NavJourney = {
 /** Left-rail hierarchy: journey → section → sub-pages. */
 export const NAV_JOURNEYS: NavJourney[] = [
   {
+    name: 'CMS',
+    sections: [
+      {
+        label: 'Publishing',
+        to: '/cms',
+        permission: 'cms.read',
+        children: [
+          { label: 'Products', to: '/cms' },
+        ],
+      },
+    ],
+  },
+  {
     name: 'Make & Trace',
     sections: [
       {

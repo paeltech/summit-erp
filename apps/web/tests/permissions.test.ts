@@ -27,7 +27,7 @@ describe('seed roles RBAC', () => {
 
   it('covers Make / Sell / Run / Admin permission catalog groups', () => {
     const groups = new Set(PERMISSION_CATALOG.map((p) => p.group))
-    expect(groups).toEqual(new Set(['make', 'sell', 'run', 'admin']))
+    expect(groups).toEqual(new Set(['make', 'sell', 'run', 'admin', 'cms']))
     expect(PERMISSION_IDS).toContain('admin.*')
     expect(PERMISSION_IDS).toContain('receiving.post')
     expect(PERMISSION_IDS).toContain('finance.post')

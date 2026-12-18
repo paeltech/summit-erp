@@ -1,5 +1,6 @@
 import { loadErpStoreFromDb, saveErpStoreToDb, seedErpStoreToDb } from '../db/repository'
 import { getDb, isDemoMode } from '../utils/db'
+import { createSeedRoles } from './roles'
 import { createSeedStore, SEED_VERSION } from './seed'
 import type { ErpStore } from './types'
 
@@ -14,6 +15,24 @@ const g = globalThis as typeof globalThis & {
 
 function snapshotStore(store: ErpStore): ErpStore {
   return structuredClone(store)
+}
+
+function mergeMissingSeedAccess(store: ErpStore) {
+  const seed = createSeedStore()
+  let changed = false
+  for (const role of createSeedRoles()) {
+    if (!store.roles.some((row) => row.id === role.id)) {
+      store.roles.push(role)
+      changed = true
+    }
+  }
+  for (const user of seed.users) {
+    if (!store.users.some((row) => row.email.toLowerCase() === user.email.toLowerCase())) {
+      store.users.push(user)
+      changed = true
+    }
+  }
+  return changed
 }
 
 function memorySeed(): ErpStore {
@@ -77,6 +96,8 @@ export async function ensureStore(): Promise<ErpStore> {
         const message = 'Failed to load ERP store from Layerbase'
         throw typeof ce === 'function' ? ce({ statusCode: 503, statusMessage: message }) : new Error(message)
       }
+      const merged = mergeMissingSeedAccess(loaded)
+      if (merged) await saveErpStoreToDb(loaded)
       g.__summitStore = loaded
       g.__summitPersistedStore = snapshotStore(loaded)
       g.__summitSeedVersion = SEED_VERSION

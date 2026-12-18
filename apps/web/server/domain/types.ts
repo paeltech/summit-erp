@@ -1,7 +1,7 @@
 /** Role id — seeded defaults plus admin-created custom roles. */
 export type Role = string
 
-export type PermissionGroup = 'make' | 'sell' | 'run' | 'admin'
+export type PermissionGroup = 'make' | 'sell' | 'run' | 'admin' | 'cms'
 
 export type PermissionDef = {
   id: string

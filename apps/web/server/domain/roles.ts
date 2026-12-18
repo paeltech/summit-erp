@@ -28,6 +28,10 @@ export const PERMISSION_CATALOG: PermissionDef[] = [
   { id: 'analytics.read', label: 'Analytics read', group: 'run', description: 'Dashboards, reports, actions' },
   // Admin
   { id: 'admin.*', label: 'Administration', group: 'admin', description: 'People, roles, config, audit' },
+  // CMS
+  { id: 'cms.read', label: 'CMS read', group: 'cms', description: 'View publishing workbench' },
+  { id: 'cms.write', label: 'CMS write', group: 'cms', description: 'Edit marketing content and media' },
+  { id: 'cms.publish', label: 'CMS publish', group: 'cms', description: 'Preview, publish, and unpublish snapshots' },
 ]
 
 export const PERMISSION_IDS = PERMISSION_CATALOG.map((p) => p.id)
@@ -186,6 +190,14 @@ export function createSeedRoles(): RoleDefinition[] {
       label: 'Maintenance',
       description: 'Assets and maintenance work orders.',
       permissions: ['maintenance.write'],
+      active: true,
+      system: true,
+    },
+    {
+      id: 'cms_editor',
+      label: 'CMS Editor',
+      description: 'Marketing content and publishing only.',
+      permissions: ['cms.read', 'cms.write', 'cms.publish'],
       active: true,
       system: true,
     },

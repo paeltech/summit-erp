@@ -3,7 +3,7 @@
  * Auth tables match the Layerbase Auth Server / Better Auth scaffold already on the DB
  * (includes admin-plugin columns). ERP tables cover every ErpStore aggregate.
  */
-import { pgTable, text, timestamp, jsonb, boolean, real } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, jsonb, boolean, real, integer } from 'drizzle-orm/pg-core'
 import type {
   Account,
   ActionItem,
@@ -326,6 +326,48 @@ export const crmAccounts = pgTable('crm_accounts', {
   creditLimit: real('credit_limit').notNull(),
   terms: text('terms').notNull(),
   status: text('status').notNull(),
+})
+
+export const cmsProductContent = pgTable('cms_product_content', {
+  id: text('id').primaryKey(),
+  productId: text('product_id').notNull(),
+  marketingDescription: text('marketing_description').notNull().default(''),
+  tastingNotes: text('tasting_notes').notNull().default(''),
+  foodPairing: text('food_pairing').notNull().default(''),
+  servingRecommendations: text('serving_recommendations').notNull().default(''),
+  seoTitle: text('seo_title').notNull().default(''),
+  seoDescription: text('seo_description').notNull().default(''),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: text('updated_by').notNull().default(''),
+})
+
+export const cmsProductMedia = pgTable('cms_product_media', {
+  id: text('id').primaryKey(),
+  productId: text('product_id').notNull(),
+  r2Key: text('r2_key').notNull(),
+  url: text('url').notNull(),
+  alt: text('alt').notNull().default(''),
+  sortOrder: integer('sort_order').notNull().default(0),
+  approved: boolean('approved').notNull().default(false),
+})
+
+export const cmsPublishState = pgTable('cms_publish_state', {
+  productId: text('product_id').primaryKey(),
+  status: text('status').notNull().default('draft'),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  publishedBy: text('published_by'),
+  publishVersion: integer('publish_version').notNull().default(0),
+  snapshotId: text('snapshot_id'),
+})
+
+export const cmsPublishedSnapshots = pgTable('cms_published_snapshots', {
+  id: text('id').primaryKey(),
+  productId: text('product_id').notNull(),
+  publishVersion: integer('publish_version').notNull(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
+  publishedBy: text('published_by').notNull().default(''),
+  status: text('status').notNull().default('published'),
 })
 
 export const ERP_SEED_META_KEY = 'seed_version'

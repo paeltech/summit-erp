@@ -1,6 +1,7 @@
 /** Shared route → permission map (client middleware + server). Longest prefix wins. */
 export const ROUTE_PERMISSIONS: { prefix: string; permission: string }[] = [
   { prefix: '/admin', permission: 'admin.*' },
+  { prefix: '/cms', permission: 'cms.read' },
   { prefix: '/make-and-trace/procurement', permission: 'procurement.read' },
   { prefix: '/make-and-trace/quality', permission: 'quality.read' },
   { prefix: '/make-and-trace/inventory', permission: 'inventory.read' },

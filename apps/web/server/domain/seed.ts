@@ -5,7 +5,7 @@ import { enrichSeedStore } from './seed-enrichment'
 import type { ErpStore, Product, QuantityAxes, UnitLabel } from './types'
 
 /** Demo seed version — bump when fixtures change; store reset recreates from this. */
-export const SEED_VERSION = '2026-12-18-wine-attrs-v1'
+export const SEED_VERSION = '2026-12-19-cms-v1'
 
 const FAC = 'fac-moshi'
 const day = (offset: number, hour = 10) => {
@@ -100,6 +100,7 @@ export function createSeedStore(): ErpStore {
       { id: 'u-fin', email: 'finance@summit.local', name: 'Hassan Omar', role: 'finance', facilityId: FAC, password: 'summit123' },
       { id: 'u-hr', email: 'hr@summit.local', name: 'Joyce Mushi', role: 'hr', facilityId: FAC, password: 'summit123' },
       { id: 'u-maint', email: 'maintenance@summit.local', name: 'Frank Mollel', role: 'maintenance', facilityId: FAC, password: 'summit123' },
+      { id: 'u-cms', email: 'cms@summit.local', name: 'CMS Editor', role: 'cms_editor', facilityId: FAC, password: 'summit123' },
     ],
     roles: createSeedRoles(),
     facilities: [
