@@ -4,11 +4,16 @@
   "account_id": "b4cf2419d2ee94871ee3092b6ba639b2",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-18",
+  "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true,
     "traces": {
       "enabled": true
     }
+  },
+  "vars": {
+    "PUBLIC_MEDIA_BASE": "https://www.summitwine.com",
+    "ENQUIRY_RATE_LIMIT": "5"
   }
-  // Local scaffold only. Do not deploy until Phase 3 tests pass.
+  // Local preview only until Phase 3 tests pass. Do not put admin DATABASE_URL here.
 }

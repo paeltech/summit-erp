@@ -9,6 +9,13 @@ importers:
   .: {}
 
   apps/public-api:
+    dependencies:
+      '@summit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      postgres:
+        specifier: ^4.1.1
+        version: 4.3.0
     devDependencies:
       vitest:
         specifier: ^5.1.0

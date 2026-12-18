@@ -370,4 +370,12 @@ export const cmsPublishedSnapshots = pgTable('cms_published_snapshots', {
   status: text('status').notNull().default('published'),
 })
 
+export const crmEnquiryIntake = pgTable('crm_enquiry_intake', {
+  id: text('id').primaryKey(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  source: text('source').notNull().default('website'),
+  leadId: text('lead_id'),
+})
+
 export const ERP_SEED_META_KEY = 'seed_version'

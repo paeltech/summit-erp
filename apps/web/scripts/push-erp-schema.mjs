@@ -225,6 +225,13 @@ const statements = [
     "published_by" text DEFAULT '' NOT NULL,
     "status" text DEFAULT 'published' NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS "crm_enquiry_intake" (
+    "id" text PRIMARY KEY NOT NULL,
+    "payload" jsonb NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "source" text DEFAULT 'website' NOT NULL,
+    "lead_id" text
+  )`,
 ]
 
 try {
@@ -233,7 +240,7 @@ try {
   }
   const tables = await sql`
     select table_name from information_schema.tables
-    where table_schema = 'public' and (table_name like 'erp_%' or table_name like 'cms_%')
+    where table_schema = 'public' and (table_name like 'erp_%' or table_name like 'cms_%' or table_name like 'crm_%')
     order by table_name`
   console.log(JSON.stringify({
     ok: true,
