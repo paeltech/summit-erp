@@ -12,5 +12,9 @@ export default defineVitestConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     fileParallelism: false,
+    env: {
+      DEMO_MODE: 'true',
+      REQUIRE_LAYERBASE: 'false',
+    },
   },
 })

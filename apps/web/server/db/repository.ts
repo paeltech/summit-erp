@@ -3,7 +3,7 @@
  * Reads/writes run inside a single transaction so quantity, journal, and
  * idempotency maps stay consistent with journey mutations.
  */
-import { eq, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import { createSeedStore, SEED_VERSION } from '../domain/seed'
 import type {
   ErpStore,
@@ -12,7 +12,7 @@ import type {
   JournalEvent,
   TenantConfig,
 } from '../domain/types'
-import { getDb } from '../utils/db'
+import { clearIdleInTransactionLeftovers, ensureLayerbaseTimeouts, getDb } from '../utils/db'
 import * as schema from './schema/index'
 import { ERP_SEED_META_KEY } from './schema/index'
 
@@ -32,16 +32,54 @@ async function readDocs<T extends { id: string }>(
   return rows.map((r) => r.data as T)
 }
 
-async function replaceDocs<T extends { id: string }>(
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys)
+  if (value && typeof value === 'object') {
+    const input = value as Record<string, unknown>
+    const out: Record<string, unknown> = {}
+    for (const key of Object.keys(input).sort()) {
+      if (input[key] !== undefined) out[key] = sortKeys(input[key])
+    }
+    return out
+  }
+  return value
+}
+
+function sameJson(a: unknown, b: unknown) {
+  return JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b))
+}
+
+/** Upsert inserted/updated docs and delete removed ids. Unchanged rows keep their xmin. */
+async function syncDocs<T extends { id: string }>(
   tx: Tx,
   table: DocTable,
   rows: T[],
+  previousRows: T[] | undefined,
 ) {
-  await tx.delete(table as typeof schema.erpUsers)
-  if (!rows.length) return
-  await tx.insert(table as typeof schema.erpUsers).values(
-    rows.map((row) => ({ id: row.id, data: row })),
-  )
+  const docTable = table as typeof schema.erpUsers
+  const previous = previousRows
+    ? new Map(previousRows.map((row) => [row.id, row]))
+    : new Map((await readDocs<T>(tx, table)).map((row) => [row.id, row]))
+
+  const nextIds = new Set(rows.map((row) => row.id))
+  const removed = [...previous.keys()].filter((id) => !nextIds.has(id))
+  const inserted: T[] = []
+  const updated: T[] = []
+  for (const row of rows) {
+    const prior = previous.get(row.id)
+    if (!prior) inserted.push(row)
+    else if (!sameJson(prior, row)) updated.push(row)
+  }
+
+  if (removed.length) {
+    await tx.delete(docTable).where(inArray(docTable.id, removed))
+  }
+  if (inserted.length) {
+    await tx.insert(docTable).values(inserted.map((row) => ({ id: row.id, data: row })))
+  }
+  for (const row of updated) {
+    await tx.update(docTable).set({ data: row }).where(eq(docTable.id, row.id))
+  }
 }
 
 function lotQtyColumns(lot: IncomingLot | FinishedLot) {
@@ -59,6 +97,7 @@ function lotQtyColumns(lot: IncomingLot | FinishedLot) {
 }
 
 export async function loadErpStoreFromDb(db: Db | Tx = getDb()): Promise<ErpStore | null> {
+  if (db === getDb()) await ensureLayerbaseTimeouts()
   const meta = await db
     .select()
     .from(schema.erpMeta)
@@ -196,123 +235,185 @@ export async function loadErpStoreFromDb(db: Db | Tx = getDb()): Promise<ErpStor
   }
 }
 
-/** Serialize full-store rewrites so overlapping persist calls cannot interleave DELETE/INSERT. */
+/** Serialize changed-row persists so overlapping saves cannot interleave. */
 const ERP_STORE_LOCK = 87201401
 
-export async function saveErpStoreToDb(store: ErpStore, db: Db = getDb()): Promise<void> {
+async function syncLots(
+  tx: Tx,
+  table: typeof schema.erpIncomingLots | typeof schema.erpFinishedLots,
+  rows: Array<IncomingLot | FinishedLot>,
+  previousRows: Array<IncomingLot | FinishedLot> | undefined,
+) {
+  const previous = previousRows
+    ? new Map(previousRows.map((row) => [row.id, row]))
+    : new Map((await tx.select().from(table)).map((row) => [row.id, row.data]))
+
+  const nextIds = new Set(rows.map((row) => row.id))
+  const removed = [...previous.keys()].filter((id) => !nextIds.has(id))
+  if (removed.length) {
+    await tx.delete(table).where(inArray(table.id, removed))
+  }
+  for (const lot of rows) {
+    const prior = previous.get(lot.id)
+    if (prior && sameJson(prior, lot)) continue
+    const values = { id: lot.id, ...lotQtyColumns(lot), data: lot }
+    if (!prior) {
+      await tx.insert(table).values(values)
+    } else {
+      await tx.update(table).set(values).where(eq(table.id, lot.id))
+    }
+  }
+}
+
+function journalRow(event: JournalEvent) {
+  return {
+    id: event.id,
+    type: event.type,
+    actorId: event.actorId,
+    actorName: event.actorName,
+    at: new Date(event.at),
+    facilityId: event.facilityId,
+    sourceType: event.sourceType,
+    sourceId: event.sourceId,
+    payload: event.payload,
+    idempotencyKey: event.idempotencyKey,
+  }
+}
+
+export async function saveErpStoreToDb(
+  store: ErpStore,
+  db: Db = getDb(),
+  previous?: ErpStore | null,
+): Promise<void> {
+  await ensureLayerbaseTimeouts()
+  await clearIdleInTransactionLeftovers()
   await db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('statement_timeout', '15000', true)`)
+    await tx.execute(sql`select set_config('idle_in_transaction_session_timeout', '15000', true)`)
+    await tx.execute(sql`select set_config('lock_timeout', '10000', true)`)
     await tx.execute(sql`select pg_advisory_xact_lock(${ERP_STORE_LOCK})`)
-    await replaceDocs(tx, schema.erpUsers, store.users)
-    await replaceDocs(tx, schema.erpRoles, store.roles)
-    await replaceDocs(tx, schema.erpFacilities, store.facilities)
+    const baseline = previous ?? (await loadErpStoreFromDb(tx))
 
-    await tx.delete(schema.erpTenantConfig)
-    await tx.insert(schema.erpTenantConfig).values({
-      id: 'default',
-      data: store.config,
-      updatedAt: new Date(),
-    })
+    await syncDocs(tx, schema.erpUsers, store.users, baseline?.users)
+    await syncDocs(tx, schema.erpRoles, store.roles, baseline?.roles)
+    await syncDocs(tx, schema.erpFacilities, store.facilities, baseline?.facilities)
 
-    await replaceDocs(tx, schema.erpProducts, store.products)
-    await replaceDocs(tx, schema.erpUnitLabels, store.unitLabels)
-    await replaceDocs(tx, schema.erpSuppliers, store.suppliers)
-    await replaceDocs(tx, schema.erpRequisitions, store.requisitions)
-    await replaceDocs(tx, schema.erpPurchaseOrders, store.purchaseOrders)
-    await replaceDocs(tx, schema.erpTrips, store.trips)
-    await replaceDocs(tx, schema.erpGoodsReceipts, store.receipts)
-
-    await tx.delete(schema.erpIncomingLots)
-    if (store.incomingLots.length) {
-      await tx.insert(schema.erpIncomingLots).values(
-        store.incomingLots.map((lot) => ({
-          id: lot.id,
-          ...lotQtyColumns(lot),
-          data: lot,
-        })),
-      )
+    if (!baseline || !sameJson(baseline.config, store.config)) {
+      await tx
+        .insert(schema.erpTenantConfig)
+        .values({
+          id: 'default',
+          data: store.config,
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: schema.erpTenantConfig.id,
+          set: { data: store.config, updatedAt: new Date() },
+        })
     }
 
-    await replaceDocs(tx, schema.erpTanks, store.tanks)
-    await replaceDocs(tx, schema.erpInspections, store.inspections)
-    await replaceDocs(tx, schema.erpWorkDefinitions, store.workDefinitions)
-    await replaceDocs(tx, schema.erpWorkOrders, store.workOrders)
+    await syncDocs(tx, schema.erpProducts, store.products, baseline?.products)
+    await syncDocs(tx, schema.erpUnitLabels, store.unitLabels, baseline?.unitLabels)
+    await syncDocs(tx, schema.erpSuppliers, store.suppliers, baseline?.suppliers)
+    await syncDocs(tx, schema.erpRequisitions, store.requisitions, baseline?.requisitions)
+    await syncDocs(tx, schema.erpPurchaseOrders, store.purchaseOrders, baseline?.purchaseOrders)
+    await syncDocs(tx, schema.erpTrips, store.trips, baseline?.trips)
+    await syncDocs(tx, schema.erpGoodsReceipts, store.receipts, baseline?.receipts)
+    await syncLots(tx, schema.erpIncomingLots, store.incomingLots, baseline?.incomingLots)
+    await syncDocs(tx, schema.erpTanks, store.tanks, baseline?.tanks)
+    await syncDocs(tx, schema.erpInspections, store.inspections, baseline?.inspections)
+    await syncDocs(tx, schema.erpWorkDefinitions, store.workDefinitions, baseline?.workDefinitions)
+    await syncDocs(tx, schema.erpWorkOrders, store.workOrders, baseline?.workOrders)
+    await syncLots(tx, schema.erpFinishedLots, store.finishedLots, baseline?.finishedLots)
+    await syncDocs(tx, schema.erpCrmAccounts, store.accounts, baseline?.accounts)
+    await syncDocs(tx, schema.erpContacts, store.contacts, baseline?.contacts)
+    await syncDocs(tx, schema.erpLeads, store.leads, baseline?.leads)
+    await syncDocs(tx, schema.erpOpportunities, store.opportunities, baseline?.opportunities)
+    await syncDocs(tx, schema.erpActivities, store.activities, baseline?.activities)
+    await syncDocs(tx, schema.erpCampaigns, store.campaigns, baseline?.campaigns)
+    await syncDocs(tx, schema.erpSalesOrders, store.salesOrders, baseline?.salesOrders)
+    await syncDocs(tx, schema.erpShipments, store.shipments, baseline?.shipments)
+    await syncDocs(tx, schema.erpInvoices, store.invoices, baseline?.invoices)
+    await syncDocs(tx, schema.erpAssets, store.assets, baseline?.assets)
+    await syncDocs(tx, schema.erpMaintenanceWos, store.maintenanceWos, baseline?.maintenanceWos)
+    await syncDocs(tx, schema.erpEmployees, store.employees, baseline?.employees)
+    await syncDocs(tx, schema.erpAttendanceExceptions, store.attendanceExceptions, baseline?.attendanceExceptions)
+    await syncDocs(tx, schema.erpActions, store.actions, baseline?.actions)
+    await syncDocs(tx, schema.erpMetrics, store.metrics, baseline?.metrics)
 
-    await tx.delete(schema.erpFinishedLots)
-    if (store.finishedLots.length) {
-      await tx.insert(schema.erpFinishedLots).values(
-        store.finishedLots.map((lot) => ({
-          id: lot.id,
-          ...lotQtyColumns(lot),
-          data: lot,
-        })),
-      )
+    const previousJournal = new Map((baseline?.journal ?? []).map((event) => [event.id, event]))
+    const nextJournalIds = new Set(store.journal.map((event) => event.id))
+    const removedJournal = [...previousJournal.keys()].filter((id) => !nextJournalIds.has(id))
+    if (removedJournal.length) {
+      await tx.delete(schema.journalEvents).where(inArray(schema.journalEvents.id, removedJournal))
+    }
+    for (const event of store.journal) {
+      const prior = previousJournal.get(event.id)
+      if (!prior) {
+        await tx.insert(schema.journalEvents).values(journalRow(event))
+      } else if (!sameJson(prior, event)) {
+        await tx.update(schema.journalEvents).set(journalRow(event)).where(eq(schema.journalEvents.id, event.id))
+      }
     }
 
-    await replaceDocs(tx, schema.erpCrmAccounts, store.accounts)
-    await replaceDocs(tx, schema.erpContacts, store.contacts)
-    await replaceDocs(tx, schema.erpLeads, store.leads)
-    await replaceDocs(tx, schema.erpOpportunities, store.opportunities)
-    await replaceDocs(tx, schema.erpActivities, store.activities)
-    await replaceDocs(tx, schema.erpCampaigns, store.campaigns)
-    await replaceDocs(tx, schema.erpSalesOrders, store.salesOrders)
-    await replaceDocs(tx, schema.erpShipments, store.shipments)
-    await replaceDocs(tx, schema.erpInvoices, store.invoices)
-    await replaceDocs(tx, schema.erpAssets, store.assets)
-    await replaceDocs(tx, schema.erpMaintenanceWos, store.maintenanceWos)
-    await replaceDocs(tx, schema.erpEmployees, store.employees)
-    await replaceDocs(tx, schema.erpAttendanceExceptions, store.attendanceExceptions)
-    await replaceDocs(tx, schema.erpActions, store.actions)
-    await replaceDocs(tx, schema.erpMetrics, store.metrics)
-
-    await tx.delete(schema.journalEvents)
-    if (store.journal.length) {
-      await tx.insert(schema.journalEvents).values(
-        store.journal.map((event) => ({
-          id: event.id,
-          type: event.type,
-          actorId: event.actorId,
-          actorName: event.actorName,
-          at: new Date(event.at),
-          facilityId: event.facilityId,
-          sourceType: event.sourceType,
-          sourceId: event.sourceId,
-          payload: event.payload,
-          idempotencyKey: event.idempotencyKey,
-        })),
-      )
+    const previousIdem = baseline?.idempotency ?? {}
+    const removedIdem = Object.keys(previousIdem).filter((key) => !(key in store.idempotency))
+    if (removedIdem.length) {
+      await tx.delete(schema.erpIdempotency).where(inArray(schema.erpIdempotency.key, removedIdem))
+    }
+    for (const [key, sourceId] of Object.entries(store.idempotency)) {
+      if (previousIdem[key] === sourceId) continue
+      await tx
+        .insert(schema.erpIdempotency)
+        .values({ key, sourceId })
+        .onConflictDoUpdate({
+          target: schema.erpIdempotency.key,
+          set: { sourceId },
+        })
     }
 
-    await tx.delete(schema.erpIdempotency)
-    const idemEntries = Object.entries(store.idempotency)
-    if (idemEntries.length) {
-      await tx.insert(schema.erpIdempotency).values(
-        idemEntries.map(([key, sourceId]) => ({ key, sourceId })),
-      )
+    const previousMembers = new Map(
+      (baseline?.users ?? []).map((user) => [
+        `mem-${user.id}`,
+        { id: `mem-${user.id}`, userId: user.id, role: user.role, facilityId: user.facilityId },
+      ]),
+    )
+    const nextMemberIds = new Set(store.users.map((user) => `mem-${user.id}`))
+    const removedMembers = [...previousMembers.keys()].filter((id) => !nextMemberIds.has(id))
+    if (removedMembers.length) {
+      await tx.delete(schema.memberships).where(inArray(schema.memberships.id, removedMembers))
+    }
+    for (const user of store.users) {
+      const id = `mem-${user.id}`
+      const next = { id, userId: user.id, role: user.role, facilityId: user.facilityId }
+      const prior = previousMembers.get(id)
+      if (!prior) {
+        await tx.insert(schema.memberships).values(next)
+      } else if (!sameJson(prior, next)) {
+        await tx.update(schema.memberships).set(next).where(eq(schema.memberships.id, id))
+      }
     }
 
-    await tx.delete(schema.memberships)
-    if (store.users.length) {
-      await tx.insert(schema.memberships).values(
-        store.users.map((u) => ({
-          id: `mem-${u.id}`,
-          userId: u.id,
-          role: u.role,
-          facilityId: u.facilityId,
-        })),
-      )
+    if (!previous) {
+      const meta = await tx
+        .select()
+        .from(schema.erpMeta)
+        .where(eq(schema.erpMeta.key, ERP_SEED_META_KEY))
+        .limit(1)
+      if (!meta[0] || meta[0].value !== SEED_VERSION) {
+        await tx
+          .insert(schema.erpMeta)
+          .values({
+            key: ERP_SEED_META_KEY,
+            value: SEED_VERSION,
+            updatedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: schema.erpMeta.key,
+            set: { value: SEED_VERSION, updatedAt: new Date() },
+          })
+      }
     }
-
-    await tx
-      .insert(schema.erpMeta)
-      .values({
-        key: ERP_SEED_META_KEY,
-        value: SEED_VERSION,
-        updatedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: schema.erpMeta.key,
-        set: { value: SEED_VERSION, updatedAt: new Date() },
-      })
   })
 }
 

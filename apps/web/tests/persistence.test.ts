@@ -60,7 +60,7 @@ describe('ERP store persistence modes', () => {
   })
 })
 
-describe.runIf(hasDb)('Layerbase durability', () => {
+describe.runIf(requireLayerbase && hasDb)('Layerbase durability', () => {
   // Documented local skip: contributors without DATABASE_URL may run `pnpm test`.
   // Close evidence must use `pnpm test:layerbase` (REQUIRE_LAYERBASE=true) with 0 skipped.
   beforeEach(() => {
@@ -95,5 +95,5 @@ describe.runIf(hasDb)('Layerbase durability', () => {
     const restoredAdmin = reloaded.roles.find((r) => r.id === 'admin')
     if (restoredAdmin) restoredAdmin.description = createSeedStore().roles.find((r) => r.id === 'admin')!.description
     await persistStore(reloaded)
-  }, 180_000)
+  }, 60_000)
 })

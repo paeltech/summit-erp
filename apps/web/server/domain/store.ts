@@ -1,18 +1,24 @@
 import { loadErpStoreFromDb, saveErpStoreToDb, seedErpStoreToDb } from '../db/repository'
-import { isDemoMode } from '../utils/db'
+import { getDb, isDemoMode } from '../utils/db'
 import { createSeedStore, SEED_VERSION } from './seed'
 import type { ErpStore } from './types'
 
 const g = globalThis as typeof globalThis & {
   __summitStore?: ErpStore
+  __summitPersistedStore?: ErpStore
   __summitSeedVersion?: string
   __summitStoreMode?: 'demo' | 'postgres'
   __summitStoreLoad?: Promise<ErpStore>
   __summitStoreDirty?: boolean
 }
 
+function snapshotStore(store: ErpStore): ErpStore {
+  return structuredClone(store)
+}
+
 function memorySeed(): ErpStore {
   g.__summitStore = createSeedStore()
+  g.__summitPersistedStore = undefined
   g.__summitSeedVersion = SEED_VERSION
   g.__summitStoreMode = 'demo'
   g.__summitStoreDirty = false
@@ -72,6 +78,7 @@ export async function ensureStore(): Promise<ErpStore> {
         throw typeof ce === 'function' ? ce({ statusCode: 503, statusMessage: message }) : new Error(message)
       }
       g.__summitStore = loaded
+      g.__summitPersistedStore = snapshotStore(loaded)
       g.__summitSeedVersion = SEED_VERSION
       g.__summitStoreMode = 'postgres'
       g.__summitStoreDirty = false
@@ -84,14 +91,15 @@ export async function ensureStore(): Promise<ErpStore> {
   return g.__summitStoreLoad
 }
 
-/** Persist the cached store to Postgres in one transaction (no-op in demo mode). */
+/** Persist only changed rows to Postgres in one transaction (no-op in demo mode). */
 export async function persistStore(store: ErpStore = useStore()): Promise<void> {
   if (isDemoMode()) {
     g.__summitStoreDirty = false
     return
   }
-  await saveErpStoreToDb(store)
+  await saveErpStoreToDb(store, getDb(), g.__summitPersistedStore)
   g.__summitStore = store
+  g.__summitPersistedStore = snapshotStore(store)
   g.__summitSeedVersion = SEED_VERSION
   g.__summitStoreMode = 'postgres'
   g.__summitStoreDirty = false
@@ -110,6 +118,7 @@ export async function withStoreMutation<T>(
 /** Drop the in-process cache so the next ensureStore reloads from Postgres (tests / verification). */
 export function clearStoreCache() {
   g.__summitStore = undefined
+  g.__summitPersistedStore = undefined
   g.__summitSeedVersion = undefined
   g.__summitStoreMode = undefined
   g.__summitStoreLoad = undefined

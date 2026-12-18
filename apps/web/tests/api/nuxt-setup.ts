@@ -56,7 +56,7 @@ export default async function setupAdminServer() {
     stdio: 'inherit',
   })
 
-  await waitForServer(300_000)
+  await waitForServer(60_000)
 
   return async () => {
     if (child?.pid) {
