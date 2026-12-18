@@ -9,12 +9,21 @@ Integrated manufacturing and enterprise management for Summit Wine — journey-l
 
 ## Application
 
-The Nuxt app lives in [`apps/web`](apps/web). See that README for setup, demo users, Layerbase Auth, and scripts.
+The Nuxt admin app lives in [`apps/web`](apps/web). See that README for setup, demo users, Layerbase Auth, and scripts.
+
+Phase 0 also scaffolds local-only `apps/public-api` (health on `:8788`) and `apps/website` (`:3001`). Do not deploy those Workers. Shared public DTOs live in `packages/contracts`.
 
 ```bash
-cd apps/web
 pnpm install
-pnpm dev
+pnpm --filter web dev
+```
+
+Workspace tests (from repo root):
+
+```bash
+pnpm test              # unit + API
+pnpm test:layerbase    # DEMO_MODE=false; fails if DATABASE_URL missing
+pnpm test:e2e          # Playwright admin
 ```
 
 ## Stack

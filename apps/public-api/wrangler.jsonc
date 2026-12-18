@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "summit-public-api",
+  "account_id": "b4cf2419d2ee94871ee3092b6ba639b2",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-18",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+  // Local scaffold only. Do not deploy until Phase 3 tests pass.
+}

@@ -27,7 +27,13 @@ export function createBetterAuth() {
     emailAndPassword: { enabled: true },
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
-    trustedOrigins: [process.env.BETTER_AUTH_URL || 'http://localhost:3000'],
+    trustedOrigins: [
+      process.env.BETTER_AUTH_URL || 'http://localhost:3000',
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://localhost:8787',
+      'http://127.0.0.1:8787',
+    ],
   })
   return g.__summitAuth
 }

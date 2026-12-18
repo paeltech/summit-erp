@@ -31,3 +31,9 @@ apps/web/.wrangler/
 # Local scratch
 tmp/
 apps/web/.data/
+
+# Playwright
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/playwright/.cache/

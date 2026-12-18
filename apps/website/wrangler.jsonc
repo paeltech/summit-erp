@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "summit-website",
+  "account_id": "b4cf2419d2ee94871ee3092b6ba639b2",
+  "compatibility_date": "2026-12-18",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+  // Local scaffold only. Website must never receive a database URL.
+}

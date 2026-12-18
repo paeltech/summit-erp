@@ -107,7 +107,12 @@ printf '%s' "$BETTER_AUTH_URL" | npx wrangler secret put BETTER_AUTH_URL
 | `pnpm preview` | Cloudflare Workers local preview (`build` + `wrangler dev`) |
 | `pnpm deploy` | Build + deploy to Cloudflare Workers |
 | `pnpm cf-typegen` | Generate Wrangler binding types |
-| `pnpm test` | Domain unit tests |
+| `pnpm test` | Unit + API tests (starts local admin server for API) |
+| `pnpm test:unit` | Domain unit tests |
+| `pnpm test:api` | HTTP tests against `/api/*` |
+| `pnpm test:layerbase` | Layerbase durability (`REQUIRE_LAYERBASE=true`; 0 skips) |
+| `pnpm test:e2e` | Playwright baseline + shadcn fixture |
+| `pnpm test:worker` | Worker preview health (`WORKER_BASE_URL`, default `:8787`) |
 | `pnpm db:generate` | Drizzle migration files |
 | `pnpm db:push` | Full drizzle-kit push (may prompt on Auth tables) |
 | `pnpm db:push:erp` | Additive ERP-only schema (recommended) |

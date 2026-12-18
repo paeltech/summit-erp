@@ -1,0 +1,14 @@
+{
+  "name": "public-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788 --ip 127.0.0.1",
+    "preview": "wrangler dev --port 8788 --ip 127.0.0.1",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0",
+    "wrangler": "^4.170.0"
+  }
+}
