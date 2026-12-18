@@ -1,6 +1,6 @@
 import { ensureStore, useStore } from '../domain/store'
 import type { Role, User } from '../domain/types'
-import { auth } from '../auth'
+import { createBetterAuth } from '../auth'
 import { isDemoMode } from './db'
 
 function erpUserFromEmail(email: string, name: string, id: string): User {
@@ -27,6 +27,7 @@ export async function getSessionUser(event: Parameters<typeof getCookie>[0]): Pr
     return useStore().users.find((u) => u.id === userId) || null
   }
 
+  const auth = createBetterAuth()
   if (!auth) return null
   const session = await auth.api.getSession({ headers: event.headers })
   if (!session?.user) return null

@@ -27,11 +27,12 @@ type TenantConfig = {
 }
 
 definePageMeta({ layout: 'app' })
+const api = useApiFetch()
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
-const { data, error, refresh: refreshConfig } = await useAsyncData('admin-config', () => $fetch<TenantConfig>('/api/admin/config'))
+const { data, error, refresh: refreshConfig } = await useAsyncData('admin-config', () => api<TenantConfig>('/api/admin/config'))
 const draft = ref<TenantConfig | null>(null)
 const saving = ref(false)
 const message = ref('')
@@ -89,7 +90,7 @@ async function save() {
   saving.value = true
   message.value = ''
   try {
-    const res = await $fetch<{ config: TenantConfig }>('/api/admin/config', {
+    const res = await api<{ config: TenantConfig }>('/api/admin/config', {
       method: 'PUT',
       body: draft.value,
     })

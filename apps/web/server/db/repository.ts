@@ -3,7 +3,7 @@
  * Reads/writes run inside a single transaction so quantity, journal, and
  * idempotency maps stay consistent with journey mutations.
  */
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { createSeedStore, SEED_VERSION } from '../domain/seed'
 import type {
   ErpStore,
@@ -196,8 +196,12 @@ export async function loadErpStoreFromDb(db: Db | Tx = getDb()): Promise<ErpStor
   }
 }
 
+/** Serialize full-store rewrites so overlapping persist calls cannot interleave DELETE/INSERT. */
+const ERP_STORE_LOCK = 87201401
+
 export async function saveErpStoreToDb(store: ErpStore, db: Db = getDb()): Promise<void> {
   await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${ERP_STORE_LOCK})`)
     await replaceDocs(tx, schema.erpUsers, store.users)
     await replaceDocs(tx, schema.erpRoles, store.roles)
     await replaceDocs(tx, schema.erpFacilities, store.facilities)

@@ -8,4 +8,13 @@ describe('Vitest harness includes API tests', () => {
     const source = readFileSync(configPath, 'utf8')
     expect(source).toContain('tests/api/**/*.test.ts')
   })
+
+  it('UI close suite uses Vitest happy-dom, not Playwright', () => {
+    const uiConfig = readFileSync(resolve(import.meta.dirname, '../../vitest.ui.config.ts'), 'utf8')
+    const pkg = readFileSync(resolve(import.meta.dirname, '../../package.json'), 'utf8')
+    expect(uiConfig).toContain("domEnvironment: 'happy-dom'")
+    expect(uiConfig).toContain('tests/ui/**/*.test.ts')
+    expect(pkg).toContain('"test:ui": "vitest run --config vitest.ui.config.ts"')
+    expect(pkg).not.toContain('playwright test')
+  })
 })

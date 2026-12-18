@@ -1,10 +1,57 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'app' })
+const api = useApiFetch()
 const route = useRoute()
+const { can } = useSession()
 const { data, error, refresh } = await useAsyncData(
   `product-label-${route.params.id}`,
-  () => $fetch(`/api/products/${route.params.id}`),
+  () => api(`/api/products/${route.params.id}`),
 )
+
+const canWrite = computed(() => can('inventory.transfer') || can('admin.*'))
+const editOpen = ref(false)
+const saving = ref(false)
+const saveError = ref('')
+const edit = reactive({
+  brand: '',
+  vintage: '',
+  origin: '',
+  abv: '',
+})
+
+function openEdit() {
+  if (!data.value) return
+  edit.brand = data.value.product.brand || ''
+  edit.vintage = data.value.product.vintage || ''
+  edit.origin = data.value.product.origin || ''
+  edit.abv = data.value.product.abv != null ? String(data.value.product.abv) : ''
+  saveError.value = ''
+  editOpen.value = true
+}
+
+async function saveWineAttrs() {
+  if (!data.value || !canWrite.value) return
+  saving.value = true
+  saveError.value = ''
+  try {
+    await api(`/api/entities/products/${data.value.product.id}`, {
+      method: 'PUT',
+      body: {
+        brand: edit.brand,
+        vintage: edit.vintage,
+        origin: edit.origin,
+        abv: Number(edit.abv),
+      },
+    })
+    editOpen.value = false
+    await refresh()
+  } catch (e: unknown) {
+    const err = e as { data?: { statusMessage?: string }; message?: string }
+    saveError.value = err?.data?.statusMessage || err?.message || 'Save failed'
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
@@ -19,6 +66,7 @@ const { data, error, refresh } = await useAsyncData(
       :subtitle="data.product.labelLine"
     >
       <template #actions>
+        <UiButton v-if="canWrite" size="sm" @click="openEdit">Edit wine attrs</UiButton>
         <NuxtLink to="/make-and-trace/inventory/products"><UiButton variant="outline">All products</UiButton></NuxtLink>
       </template>
     </DomainPageHeader>
@@ -36,7 +84,49 @@ const { data, error, refresh } = await useAsyncData(
         <p class="text-xs text-muted">Item type</p>
         <p class="font-medium">{{ data.product.itemType }}</p>
       </UiCard>
+      <UiCard class="p-4">
+        <p class="text-xs text-muted">Brand</p>
+        <p class="font-medium" data-testid="product-brand">{{ data.product.brand || '—' }}</p>
+      </UiCard>
+      <UiCard class="p-4">
+        <p class="text-xs text-muted">Vintage</p>
+        <p class="font-medium" data-testid="product-vintage">{{ data.product.vintage || '—' }}</p>
+      </UiCard>
+      <UiCard class="p-4">
+        <p class="text-xs text-muted">Origin</p>
+        <p class="font-medium" data-testid="product-origin">{{ data.product.origin || '—' }}</p>
+      </UiCard>
+      <UiCard class="p-4">
+        <p class="text-xs text-muted">ABV</p>
+        <p class="font-medium" data-testid="product-abv">{{ data.product.abv ?? '—' }}</p>
+      </UiCard>
     </div>
+
+    <UiDialog v-model:open="editOpen" title="Edit wine attrs" description="Update brand, vintage, origin, and ABV on the ERP product master.">
+      <UiForm data-testid="product-wine-edit-form" class="space-y-3" @submit="saveWineAttrs">
+        <UiFormField>
+          <UiLabel for="edit-brand">Brand</UiLabel>
+          <UiInput id="edit-brand" v-model="edit.brand" />
+        </UiFormField>
+        <UiFormField>
+          <UiLabel for="edit-vintage">Vintage</UiLabel>
+          <UiInput id="edit-vintage" v-model="edit.vintage" />
+        </UiFormField>
+        <UiFormField>
+          <UiLabel for="edit-origin">Origin</UiLabel>
+          <UiInput id="edit-origin" v-model="edit.origin" />
+        </UiFormField>
+        <UiFormField>
+          <UiLabel for="edit-abv">ABV</UiLabel>
+          <UiInput id="edit-abv" v-model="edit.abv" type="number" />
+        </UiFormField>
+        <p v-if="saveError" class="text-xs text-status-danger-fg">{{ saveError }}</p>
+        <div class="flex justify-end gap-2">
+          <UiButton type="button" variant="ghost" size="sm" @click="editOpen = false">Cancel</UiButton>
+          <UiButton type="submit" size="sm" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</UiButton>
+        </div>
+      </UiForm>
+    </UiDialog>
 
     <UiCard v-if="data.labeling.barcodeEnabled && data.labeling.skuLevelEnabled && data.product.barcode" class="p-4">
       <h3 class="mb-3 text-sm font-medium">SKU barcode</h3>

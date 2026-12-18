@@ -1,7 +1,22 @@
-import { z } from 'zod'
+import { z, ZodError } from 'zod'
 import type { ErpStore } from './types'
 import { newId, postEvent } from '../utils/posting'
 import type { User } from './types'
+import { assertWineProductAttrs, productCreateSchema, productPatchSchema } from './product-schema'
+
+function parseOr400<T>(schema: z.ZodType<T>, raw: unknown): T {
+  try {
+    return schema.parse(raw)
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: error.issues[0]?.message || 'Invalid payload',
+      })
+    }
+    throw error
+  }
+}
 
 export type EntityResource =
   | 'products'
@@ -37,18 +52,7 @@ type ResourceDef = {
   buildCreate: (body: Record<string, unknown>, user: User, store: ErpStore) => Record<string, unknown>
 }
 
-const productCreate = z.object({
-  sku: z.string().min(1),
-  name: z.string().min(1),
-  family: z.string().min(1),
-  itemType: z.enum(['finished_good', 'raw_material', 'packaging']),
-  uom: z.string().min(1).default('ea'),
-  unitCost: z.number().nonnegative().optional(),
-  fillMl: z.number().positive().optional(),
-  bottlesPerCase: z.number().int().positive().optional(),
-  barcode: z.string().optional(),
-  status: z.string().default('Active'),
-})
+const productCreate = productCreateSchema
 
 const supplierCreate = z.object({
   name: z.string().min(1),
@@ -127,7 +131,7 @@ export const ENTITY_RESOURCES: Record<EntityResource, ResourceDef> = {
     readPermission: 'inventory.read',
     writePermission: 'inventory.transfer',
     idPrefix: 'PRD',
-    searchKeys: ['sku', 'name', 'barcode', 'id'],
+    searchKeys: ['sku', 'name', 'barcode', 'id', 'brand'],
     fields: [
       { key: 'sku', label: 'SKU', type: 'text', required: true },
       { key: 'name', label: 'Name', type: 'text', required: true },
@@ -145,15 +149,20 @@ export const ENTITY_RESOURCES: Record<EntityResource, ResourceDef> = {
       },
       { key: 'uom', label: 'UoM', type: 'text', required: true },
       { key: 'unitCost', label: 'Unit cost (TZS)', type: 'number' },
+      { key: 'fillMl', label: 'Fill (ml)', type: 'number' },
+      { key: 'brand', label: 'Brand', type: 'text' },
+      { key: 'vintage', label: 'Vintage', type: 'text' },
+      { key: 'origin', label: 'Origin', type: 'text' },
+      { key: 'abv', label: 'ABV', type: 'number' },
       { key: 'barcode', label: 'Barcode', type: 'text' },
       { key: 'status', label: 'Status', type: 'text' },
     ],
     createSchema: productCreate,
-    patchSchema: productCreate.partial(),
+    patchSchema: productPatchSchema,
     buildCreate: (body) => ({
       ...body,
       version: 1,
-      status: body.status || 'Active',
+      status: body.status || 'draft',
     }),
   },
   suppliers: {
@@ -365,7 +374,7 @@ export function createEntity(
   user: User,
 ) {
   const def = ENTITY_RESOURCES[resource]
-  const body = def.createSchema.parse(raw) as Record<string, unknown>
+  const body = parseOr400(def.createSchema, raw) as Record<string, unknown>
   if (resource === 'contacts') {
     const accountId = String(body.accountId)
     if (!store.accounts.find((a) => a.id === accountId)) {
@@ -413,12 +422,24 @@ export function updateEntity(
   user: User,
 ) {
   const def = ENTITY_RESOURCES[resource]
-  const patch = def.patchSchema.parse(raw) as Record<string, unknown>
+  const patch = parseOr400(def.patchSchema, raw) as Record<string, unknown>
   const list = listEntities(store, resource)
   const idx = list.findIndex((row) => row.id === id)
   if (idx < 0) throw createError({ statusCode: 404, statusMessage: `${def.label} not found` })
 
   const next = { ...list[idx], ...patch, id }
+  if (resource === 'products') {
+    assertWineProductAttrs(next as {
+      family?: string
+      itemType?: string
+      fillMl?: number
+      brand?: string
+      vintage?: string
+      origin?: string
+      abv?: number
+      status?: string
+    })
+  }
   list[idx] = next
 
   postEvent(user, {

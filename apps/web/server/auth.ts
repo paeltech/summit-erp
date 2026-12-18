@@ -5,16 +5,15 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import * as schema from './db/schema/index'
-import { getDb, getDatabaseUrl, isDemoMode } from './utils/db'
+import { getDb, getDatabaseUrl, isCloudflareWorker, isDemoMode } from './utils/db'
 
-const g = globalThis as typeof globalThis & { __summitAuth?: ReturnType<typeof betterAuth> }
+type BetterAuthInstance = ReturnType<typeof betterAuth>
 
-export function createBetterAuth() {
-  if (isDemoMode() || !getDatabaseUrl()) return null
-  if (g.__summitAuth) return g.__summitAuth
+const g = globalThis as typeof globalThis & { __summitAuth?: BetterAuthInstance }
 
+function buildBetterAuth() {
   const db = getDb()
-  g.__summitAuth = betterAuth({
+  return betterAuth({
     database: drizzleAdapter(db, {
       provider: 'pg',
       schema: {
@@ -35,7 +34,14 @@ export function createBetterAuth() {
       'http://127.0.0.1:8787',
     ],
   })
-  return g.__summitAuth
 }
 
-export const auth = createBetterAuth()
+export function createBetterAuth() {
+  if (isDemoMode() || !getDatabaseUrl()) return null
+  // Workers close the Layerbase socket after each request. Rebuild so the next
+  // request does not keep a Better Auth adapter bound to the ended client.
+  if (isCloudflareWorker()) return buildBetterAuth()
+  if (g.__summitAuth) return g.__summitAuth
+  g.__summitAuth = buildBetterAuth()
+  return g.__summitAuth
+}

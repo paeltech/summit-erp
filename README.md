@@ -23,7 +23,7 @@ Workspace tests (from repo root):
 ```bash
 pnpm test              # unit + API
 pnpm test:layerbase    # DEMO_MODE=false; fails if DATABASE_URL missing
-pnpm test:e2e          # Playwright admin
+pnpm test:ui           # Vitest happy-dom UI screens (Playwright is not the close gate)
 ```
 
 ## Stack

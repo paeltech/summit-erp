@@ -8,7 +8,7 @@ const g = globalThis as typeof globalThis & {
 }
 
 /** Cloudflare Workers UA — TCP via cloudflare:sockets does not reuse reliably to Layerbase. */
-function isCloudflareWorker() {
+export function isCloudflareWorker() {
   try {
     return typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers'
   } catch {

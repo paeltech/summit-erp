@@ -5,7 +5,7 @@ import { enrichSeedStore } from './seed-enrichment'
 import type { ErpStore, Product, QuantityAxes, UnitLabel } from './types'
 
 /** Demo seed version — bump when fixtures change; store reset recreates from this. */
-export const SEED_VERSION = '2026-12-01-fg-materials-v1'
+export const SEED_VERSION = '2026-12-18-wine-attrs-v1'
 
 const FAC = 'fac-moshi'
 const day = (offset: number, hour = 10) => {
@@ -62,9 +62,9 @@ export function createSeedStore(): ErpStore {
   const config = createDefaultConfig()
   const products = applyProductBarcodes(
     [
-      { id: 'p-red', sku: 'SW-RED-750', name: 'Summit Reserve Wine – Red Blend', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 4200, fillMl: 750, bottlesPerCase: 12, version: 1, status: 'approved' },
-      { id: 'p-white', sku: 'SW-WHT-750', name: 'Summit White Joy', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 3800, fillMl: 750, bottlesPerCase: 12, version: 1, status: 'approved' },
-      { id: 'p-noir', sku: 'SW-NOIR-330', name: 'Summit Noir Forté', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 5100, fillMl: 330, bottlesPerCase: 24, version: 1, status: 'draft' },
+      { id: 'p-red', sku: 'SW-RED-750', name: 'Summit Reserve Wine – Red Blend', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 4200, fillMl: 750, bottlesPerCase: 12, brand: 'Summit Reserve Wine', vintage: '2024', origin: 'Tanzania', abv: 13.5, version: 1, status: 'approved' },
+      { id: 'p-white', sku: 'SW-WHT-750', name: 'Summit White Joy', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 3800, fillMl: 750, bottlesPerCase: 12, brand: 'Summit White Joy', vintage: '2025', origin: 'Tanzania', abv: 12.0, version: 1, status: 'approved' },
+      { id: 'p-noir', sku: 'SW-NOIR-330', name: 'Summit Noir Forté', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 5100, fillMl: 330, bottlesPerCase: 24, brand: 'Summit Noir Forté', vintage: '2023', origin: 'Tanzania', abv: 14.5, version: 1, status: 'draft' },
       { id: 'p-juice', sku: 'SJ-MANGO-500', name: 'Summit Mango Juice', family: 'juice', itemType: 'finished_good', uom: 'L', unitCost: 2200, fillMl: 500, bottlesPerCase: 12, version: 1, status: 'approved' },
       { id: 'p-csd', sku: 'SC-COLA-330', name: 'Summit Cola CSD', family: 'csd', itemType: 'finished_good', uom: 'L', unitCost: 1800, fillMl: 330, bottlesPerCase: 24, version: 1, status: 'approved' },
       { id: 'p-lees', sku: 'BY-LEES-SLURRY', name: 'Lees slurry (by-product)', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 200, version: 1, status: 'approved' },

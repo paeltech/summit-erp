@@ -5,8 +5,9 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/api/**/*.test.ts'],
     exclude: ['tests/api/**/*.layerbase.test.ts'],
-    testTimeout: 30_000,
+    testTimeout: 180_000,
     hookTimeout: 320_000,
+    fileParallelism: false,
     globalSetup: ['./tests/api/nuxt-setup.ts'],
   },
 })

@@ -14,6 +14,7 @@ import { cn } from '../../../lib/utils'
 const model = defineModel<string>({ default: '' })
 
 defineProps<{
+  id?: string
   placeholder?: string
   options: Array<{ value: string; label: string }>
   class?: string
@@ -24,6 +25,7 @@ defineProps<{
 <template>
   <SelectRoot v-model="model" :disabled="disabled">
     <SelectTrigger
+      :id="id"
       data-slot="select"
       :class="
         cn(

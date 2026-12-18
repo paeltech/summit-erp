@@ -133,6 +133,12 @@ export type Product = {
   unitCost?: number
   fillMl?: number
   bottlesPerCase?: number
+  /** Wine brand. Required for bottled wine finished goods. */
+  brand?: string
+  vintage?: string
+  origin?: string
+  /** Alcohol by volume, percent. Required for bottled wine finished goods. */
+  abv?: number
   /** Retail / SKU barcode value (symbology from tenant labeling config). */
   barcode?: string
   version: number

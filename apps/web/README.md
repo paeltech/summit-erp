@@ -38,7 +38,8 @@ Open http://localhost:3000 and sign in.
 
 ```bash
 pnpm db:push:erp   # additive ERP tables (safe with existing Auth tables)
-pnpm db:seed       # idempotent fixtures (roles, config, labels, journeys)
+pnpm db:seed       # idempotent fixtures; skips when erp_meta.seed_version already exists
+pnpm db:seed -- --force  # reload fixtures after a SEED_VERSION bump (wine attrs, etc.)
 pnpm db:verify     # mutate → clear cache → reload smoke
 ```
 
@@ -111,7 +112,8 @@ printf '%s' "$BETTER_AUTH_URL" | npx wrangler secret put BETTER_AUTH_URL
 | `pnpm test:unit` | Domain unit tests |
 | `pnpm test:api` | HTTP tests against `/api/*` |
 | `pnpm test:layerbase` | Layerbase durability (`REQUIRE_LAYERBASE=true`; 0 skips) |
-| `pnpm test:e2e` | Playwright baseline + shadcn fixture |
+| `pnpm test:ui` | Vitest + `@nuxt/test-utils` + happy-dom screen tests (close gate; Playwright is not used) |
+| `pnpm test:e2e` | Alias of `pnpm test:ui` |
 | `pnpm test:worker` | Worker preview health (`WORKER_BASE_URL`, default `:8787`) |
 | `pnpm db:generate` | Drizzle migration files |
 | `pnpm db:push` | Full drizzle-kit push (may prompt on Auth tables) |

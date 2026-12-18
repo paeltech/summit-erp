@@ -32,7 +32,7 @@ describe('demo seed volume', () => {
 
   it('seeds enough records for chart-ready module overviews', () => {
     const store = useStore()
-    expect(SEED_VERSION).toMatch(/modern-ops|charts|fg-materials/)
+    expect(SEED_VERSION).toMatch(/modern-ops|charts|fg-materials|wine-attrs/)
     expect(store.receipts.length).toBeGreaterThanOrEqual(25)
     expect(store.incomingLots.length).toBeGreaterThanOrEqual(25)
     expect(store.tanks.length).toBeGreaterThanOrEqual(4)
@@ -53,6 +53,14 @@ describe('demo seed volume', () => {
     expect(store.journal.length).toBeGreaterThanOrEqual(14)
     expect(store.config.procurementCategories.length).toBeGreaterThanOrEqual(5)
     expect(store.products.some((p) => p.itemType === 'packaging')).toBe(true)
+    for (const id of ['p-red', 'p-white', 'p-noir'] as const) {
+      const wine = store.products.find((p) => p.id === id)
+      expect(wine?.brand, `${id} brand`).toBeTruthy()
+      expect(wine?.vintage, `${id} vintage`).toBeTruthy()
+      expect(wine?.origin, `${id} origin`).toBeTruthy()
+      expect(wine?.abv, `${id} abv`).toBeGreaterThan(0)
+    }
+    expect(SEED_VERSION).toMatch(/wine-attrs/)
     expect(store.purchaseOrders.some((p) => store.products.find((x) => x.id === p.productId)?.family === 'bottles')).toBe(true)
     expect(store.purchaseOrders.some((p) => (p.lines?.length || 0) > 1)).toBe(true)
     const redBom = store.workDefinitions.find((d) => d.id === 'WD-RED-1')

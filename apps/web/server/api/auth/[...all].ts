@@ -1,7 +1,8 @@
-import { auth } from '../../auth'
+import { createBetterAuth } from '../../auth'
 import { isDemoMode } from '../../utils/db'
 
 export default defineEventHandler((event) => {
+  const auth = createBetterAuth()
   if (isDemoMode() || !auth) {
     throw createError({
       statusCode: 503,

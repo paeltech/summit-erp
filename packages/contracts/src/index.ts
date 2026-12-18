@@ -60,3 +60,33 @@ export const enquiryDtoSchema = z
 
 export type PublicProductDto = z.infer<typeof publicProductDtoSchema>
 export type EnquiryDto = z.infer<typeof enquiryDtoSchema>
+
+export type ErpProductProjectionSource = {
+  id: string
+  sku: string
+  name: string
+  brand?: string
+  vintage?: string
+  origin?: string
+  fillMl?: number
+  bottleSizeMl?: number
+  abv?: number
+  unitCost?: number
+  bom?: unknown
+  stock?: unknown
+  recipe?: unknown
+}
+
+/** ERP → public allowlist. Cost, BOM, stock, and recipe never leave this helper. */
+export function projectErpProductToPublic(product: ErpProductProjectionSource) {
+  return {
+    id: product.id,
+    sku: product.sku,
+    name: product.name,
+    brand: product.brand,
+    vintage: product.vintage,
+    origin: product.origin,
+    bottleSizeMl: product.bottleSizeMl ?? product.fillMl,
+    abv: product.abv,
+  }
+}
