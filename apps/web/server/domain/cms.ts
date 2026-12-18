@@ -79,7 +79,7 @@ function emptyState(): CmsState {
 }
 
 export function resetCmsState() {
-  g.__summitCms = emptyState()
+  g.__summitCms = undefined
   g.__summitCmsLoad = undefined
 }
 
