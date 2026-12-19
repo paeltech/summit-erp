@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { updateDayCloseLines } from '../../../../domain/day-close'
+import { enrichDayCloseSessionLabels, updateDayCloseLines } from '../../../../domain/day-close'
 import { withStoreMutation } from '../../../../domain/store'
 import { requireDayCloseAccess } from '../../../../utils/day-close-gate'
 import { requireUser } from '../../../../utils/session'
@@ -23,7 +23,9 @@ export default defineEventHandler(async (event) => {
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Session id is required' })
   const body = schema.parse(await readBody(event))
   try {
-    return await withStoreMutation((store) => ({ session: updateDayCloseLines(store, user, id, body.lines) }))
+    return await withStoreMutation((store) => ({
+      session: enrichDayCloseSessionLabels(store, updateDayCloseLines(store, user, id, body.lines)),
+    }))
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not update lines'
     throw createError({ statusCode: /reason/i.test(message) ? 400 : 400, statusMessage: message })

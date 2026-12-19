@@ -6,6 +6,7 @@ import type {
   Employee,
   ErpStore,
   User,
+  WorkOrder,
 } from './types'
 import { newId } from '../utils/posting'
 
@@ -62,6 +63,34 @@ function templateFor(store: ErpStore, employee: Employee) {
   return byDept || store.dayCloseTemplates[0]
 }
 
+export function workOrderCloseLabel(store: ErpStore, workOrder: WorkOrder) {
+  const product = store.products.find((row) => row.id === workOrder.productId)
+  const parts = [`WO ${workOrder.id}`]
+  if (product?.name) parts.push(product.name)
+  else if (product?.brand) parts.push(product.brand)
+  if (workOrder.targetLitres) parts.push(`${workOrder.targetLitres} L`)
+  if (workOrder.status) parts.push(workOrder.status)
+  return parts.join(' · ')
+}
+
+function isIdOnlyWorkOrderLabel(label: string, sourceId: string) {
+  const trimmed = label.trim()
+  return !trimmed || trimmed === sourceId || trimmed === `WO ${sourceId}`
+}
+
+export function enrichDayCloseSessionLabels(store: ErpStore, session: DayCloseSession): DayCloseSession {
+  return {
+    ...session,
+    lines: session.lines.map((line) => {
+      if (line.sourceType !== 'workOrder') return line
+      const workOrder = store.workOrders.find((row) => row.id === line.sourceId)
+      if (!workOrder) return line
+      if (!isIdOnlyWorkOrderLabel(line.label, line.sourceId)) return line
+      return { ...line, label: workOrderCloseLabel(store, workOrder) }
+    }),
+  }
+}
+
 function collectExpecteds(store: ErpStore, employee: Employee, sessionId: string, date: string): DayCloseLine[] {
   const lines: DayCloseLine[] = []
   const push = (
@@ -84,7 +113,7 @@ function collectExpecteds(store: ErpStore, employee: Employee, sessionId: string
   }
 
   for (const wo of store.workOrders.filter((row) => row.status === 'Released' || row.status === 'In progress')) {
-    push('workOrder', wo.id, `WO ${wo.id}`, wo.targetLitres || 1, `wo:${wo.id}`)
+    push('workOrder', wo.id, workOrderCloseLabel(store, wo), wo.targetLitres || 1, `wo:${wo.id}`)
   }
   for (const shipment of store.shipments.filter((row) => row.status === 'Picked' || row.status === 'Reserved')) {
     push('pick', shipment.id, `Pick ${shipment.id}`, shipment.cases || 1, `pick:${shipment.id}`)

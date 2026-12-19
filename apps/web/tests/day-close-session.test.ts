@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   approveDayCloseSession,
+  enrichDayCloseSessionLabels,
   openDayCloseSession,
   returnDayCloseSession,
   submitDayCloseSession,
@@ -64,6 +65,50 @@ describe('day-close sessions', () => {
     expect(sources.has('roster')).toBe(true)
     expect(session.lines.every((line) => line.expectedQty === line.actualQty || line.actualQty === line.expectedQty)).toBe(true)
     expect(session.lines.some((line) => line.sourceId === 'WO-2610-03' || line.sourceId === 'WO-2610-04')).toBe(true)
+    const workOrderLines = session.lines.filter((line) => line.sourceType === 'workOrder')
+    expect(workOrderLines.length).toBeGreaterThan(0)
+    for (const line of workOrderLines) {
+      const workOrder = store.workOrders.find((row) => row.id === line.sourceId)!
+      const product = store.products.find((row) => row.id === workOrder.productId)
+      expect(line.label).toContain(line.sourceId)
+      expect(line.label).not.toBe(`WO ${line.sourceId}`)
+      if (product?.name) expect(line.label).toContain(product.name)
+      if (workOrder.targetLitres) expect(line.label).toContain(String(workOrder.targetLitres))
+    }
+  })
+
+  it('enriches ID-only snapshot labels from the live work order', () => {
+    const store = useStore()
+    const workOrder = store.workOrders.find((row) => row.id === 'WO-2610-03')!
+    const product = store.products.find((row) => row.id === workOrder.productId)!
+    const session = {
+      id: 'DCS-LABEL-1',
+      employeeId: 'EMP-02',
+      userId: 'u-op',
+      closeUnitKey: 'Africa/Dar_es_Salaam:Day A:2026-12-19',
+      closeUnitKind: 'shift' as const,
+      timezone: 'Africa/Dar_es_Salaam',
+      shiftId: 'Day A',
+      status: 'open' as const,
+      openedAt: '2026-12-19T04:00:00.000Z',
+      lines: [
+        {
+          id: 'LN-LABEL-1',
+          sessionId: 'DCS-LABEL-1',
+          key: 'wo:WO-2610-03',
+          label: 'WO WO-2610-03',
+          sourceType: 'workOrder' as const,
+          sourceId: 'WO-2610-03',
+          expectedQty: 500,
+          actualQty: 500,
+        },
+      ],
+    }
+    const enriched = enrichDayCloseSessionLabels(store, session)
+    expect(enriched.lines[0]?.label).toContain('WO-2610-03')
+    expect(enriched.lines[0]?.label).toContain(product.name)
+    expect(enriched.lines[0]?.label).not.toBe('WO WO-2610-03')
+    expect(enriched.lines[0]?.expectedQty).toBe(500)
   })
 
   it('throws when expected_qty changes without a reason', () => {

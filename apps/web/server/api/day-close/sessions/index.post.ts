@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { openDayCloseSession } from '../../../domain/day-close'
+import { enrichDayCloseSessionLabels, openDayCloseSession } from '../../../domain/day-close'
 import { withStoreMutation } from '../../../domain/store'
 import { requireDayCloseAccess } from '../../../utils/day-close-gate'
 import { requireUser } from '../../../utils/session'
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   const body = schema.parse((await readBody(event)) || {})
   try {
     return await withStoreMutation((store) => ({
-      session: openDayCloseSession(store, user, body.at ? new Date(body.at) : new Date()),
+      session: enrichDayCloseSessionLabels(store, openDayCloseSession(store, user, body.at ? new Date(body.at) : new Date())),
     }))
   } catch (error) {
     throw createError({

@@ -688,7 +688,7 @@ export function createSeedStore(): ErpStore {
         status: 'open',
         openedAt: '2026-12-19T04:00:00.000Z',
         lines: [
-          { id: 'LN-SEED-1', sessionId: 'DCS-SEED-1', key: 'wo:WO-2610-04', label: 'WO WO-2610-04', sourceType: 'workOrder', sourceId: 'WO-2610-04', expectedQty: 3000, actualQty: 3000 },
+          { id: 'LN-SEED-1', sessionId: 'DCS-SEED-1', key: 'wo:WO-2610-04', label: 'WO WO-2610-04 · Summit Reserve Wine – Red Blend · 3000 L · Released', sourceType: 'workOrder', sourceId: 'WO-2610-04', expectedQty: 3000, actualQty: 3000 },
         ],
       },
       {

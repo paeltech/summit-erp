@@ -1,4 +1,4 @@
-import { employeeForUser, isSupervisor } from '../../../domain/day-close'
+import { employeeForUser, enrichDayCloseSessionLabels, isSupervisor } from '../../../domain/day-close'
 import { useStore } from '../../../domain/store'
 import { requireDayCloseAccess } from '../../../utils/day-close-gate'
 import { requireUser } from '../../../utils/session'
@@ -14,5 +14,5 @@ export default defineEventHandler(async (event) => {
   if (!isSupervisor(user) && employee?.id !== session.employeeId) {
     throw createError({ statusCode: 403, statusMessage: 'Permission denied' })
   }
-  return { session }
+  return { session: enrichDayCloseSessionLabels(store, session) }
 })

@@ -51,7 +51,7 @@ const session = {
   status: 'open',
   closeUnitKey: 'Africa/Dar_es_Salaam:Day A:2026-12-19',
   lines: [
-    { id: 'LN-1', label: 'Open work orders', expectedQty: 2, actualQty: 2, sourceType: 'workOrder', sourceId: 'WO-2610-04' },
+    { id: 'LN-1', label: 'WO WO-2610-04 · Summit Reserve Wine – Red Blend · 3000 L · Released', expectedQty: 2, actualQty: 2, sourceType: 'workOrder', sourceId: 'WO-2610-04' },
   ],
 }
 
@@ -80,6 +80,8 @@ describe('day-close UI', () => {
     const page = await mountSuspended(CloseDayPage)
     await flushPromises()
     expect(page.text()).toMatch(/Open work orders|expected/i)
+    expect(page.text()).toContain('WO-2610-04')
+    expect(page.text()).toContain('Summit Reserve Wine – Red Blend')
     expect((page.get('[data-testid="day-close-expected-LN-1"]').element as HTMLInputElement).value).toBe('2')
   })
 
@@ -138,6 +140,8 @@ describe('day-close UI', () => {
     await flushPromises()
     expect(page.text()).toMatch(/expected/i)
     expect(page.text()).toMatch(/actual/i)
+    expect(page.text()).toContain('WO-2610-04')
+    expect(page.text()).toContain('Summit Reserve Wine – Red Blend')
     await page.get('[data-testid="day-close-approve"]').trigger('click')
     await flushPromises()
     expect(api).toHaveBeenCalledWith('/api/day-close/sessions/DCS-UI-1/approve', expect.objectContaining({ method: 'POST' }))
