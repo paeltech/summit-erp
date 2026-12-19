@@ -24,6 +24,15 @@ describe('day-close sessions', () => {
     expect(session.closeUnitKind).toBe('shift')
   })
 
+  it('opens for admin after Better Auth replaces the ERP user id', () => {
+    const store = useStore()
+    const seeded = store.users.find((user) => user.id === 'u-admin')!
+    const authUser = { ...seeded, id: 'better-auth-admin' }
+    const session = openDayCloseSession(store, authUser, new Date('2026-12-19T10:00:00.000Z'))
+    expect(session.employeeId).toBeTruthy()
+    expect(store.employees.find((row) => row.id === session.employeeId)?.linkedUserId).toBe('u-admin')
+  })
+
   it('opens on the employee calendar or shift close unit', () => {
     const store = useStore()
     const calendarUser = store.users.find((user) => user.id === 'u-recv')!

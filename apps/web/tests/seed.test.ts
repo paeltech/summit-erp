@@ -48,6 +48,30 @@ describe('demo seed volume', () => {
     expect(store.invoices.length).toBeGreaterThanOrEqual(10)
     expect(store.maintenanceWos.length).toBeGreaterThanOrEqual(8)
     expect(store.employees.length).toBeGreaterThanOrEqual(10)
+    const linkedLogins = [
+      'u-admin',
+      'u-recv',
+      'u-qc',
+      'u-prod',
+      'u-sales',
+      'u-fin',
+      'u-op',
+      'u-wh',
+    ]
+    for (const userId of linkedLogins) {
+      const employee = store.employees.find((row) => row.linkedUserId === userId)
+      expect(employee, `${userId} linked employee`).toBeTruthy()
+      expect(employee?.jobId, `${userId} job`).toBeTruthy()
+      expect(employee?.dayBoundary, `${userId} day boundary`).toBeTruthy()
+      const job = store.hrJobs.find((row) => row.id === employee?.jobId)
+      expect(job?.dayCloseTemplateId, `${userId} day-close template`).toBeTruthy()
+    }
+    expect(store.employees.some((row) => !row.linkedUserId && row.attendanceOnly)).toBe(true)
+    expect(store.employees.find((row) => row.id === 'EMP-10')?.payroll?.salary).toBeGreaterThan(0)
+    expect(store.hrJobs.some((row) => row.dayCloseTemplateId === 'DCT-SALES')).toBe(true)
+    expect(store.hrLeaveRequests.length).toBeGreaterThan(0)
+    expect(store.hrAttendance.length).toBeGreaterThan(0)
+    expect(new Set(store.employees.map((row) => row.id)).size).toBe(store.employees.length)
     expect(store.actions.length).toBeGreaterThanOrEqual(10)
     expect(store.metrics.length).toBeGreaterThanOrEqual(8)
     expect(store.journal.length).toBeGreaterThanOrEqual(14)

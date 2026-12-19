@@ -55,9 +55,14 @@ function mergeMissingSeedAccess(store: ErpStore) {
   }
   for (const employee of seed.employees) {
     const existing = store.employees.find((row) => row.id === employee.id)
-    if (!existing) continue
+    if (!existing) {
+      store.employees.push(employee)
+      changed = true
+      continue
+    }
     if (employee.linkedUserId && !existing.linkedUserId) {
       existing.linkedUserId = employee.linkedUserId
+      existing.attendanceOnly = false
       changed = true
     }
     if (employee.jobId && !existing.jobId) {
@@ -66,24 +71,62 @@ function mergeMissingSeedAccess(store: ErpStore) {
     }
     if (employee.dayBoundary && !existing.dayBoundary) {
       existing.dayBoundary = employee.dayBoundary
+      changed = true
+    }
+    if (employee.closesDays !== undefined && existing.closesDays === undefined) {
       existing.closesDays = employee.closesDays
       changed = true
     }
+    if (employee.attendanceOnly !== undefined && existing.attendanceOnly === undefined) {
+      existing.attendanceOnly = employee.attendanceOnly
+      changed = true
+    }
+    if (employee.payroll && !existing.payroll) {
+      existing.payroll = employee.payroll
+      changed = true
+    }
   }
-  if (!store.hrJobs.length) {
-    store.hrJobs.push(...seed.hrJobs)
-    changed = true
-  }
-  if (!store.employees.some((row) => row.id === 'EMP-11')) {
-    const unlinked = seed.employees.find((row) => row.id === 'EMP-11')
-    if (unlinked) {
+  if (!store.employees.some((row) => !row.linkedUserId && row.attendanceOnly)) {
+    const unlinked = seed.employees.find((row) => row.attendanceOnly && !row.linkedUserId)
+    if (unlinked && !store.employees.some((row) => row.id === unlinked.id)) {
       store.employees.push(unlinked)
+      changed = true
+    } else {
+      const existingUnlinked = store.employees.find((row) => !row.linkedUserId)
+      if (existingUnlinked) {
+        existingUnlinked.attendanceOnly = true
+        existingUnlinked.closesDays = false
+        changed = true
+      }
+    }
+  }
+  for (const job of seed.hrJobs) {
+    if (!store.hrJobs.some((row) => row.id === job.id)) {
+      store.hrJobs.push(job)
+      changed = true
+    }
+  }
+  for (const leave of seed.hrLeaveRequests) {
+    if (!store.hrLeaveRequests.some((row) => row.id === leave.id)) {
+      store.hrLeaveRequests.push(leave)
+      changed = true
+    }
+  }
+  for (const attendance of seed.hrAttendance) {
+    if (!store.hrAttendance.some((row) => row.id === attendance.id)) {
+      store.hrAttendance.push(attendance)
       changed = true
     }
   }
   for (const user of seed.users) {
     if (!store.users.some((row) => row.email.toLowerCase() === user.email.toLowerCase())) {
       store.users.push(user)
+      changed = true
+    }
+  }
+  for (const lead of seed.leads.filter((row) => row.source === 'website')) {
+    if (!store.leads.some((row) => row.id === lead.id || row.email.toLowerCase() === lead.email.toLowerCase())) {
+      store.leads.push(lead)
       changed = true
     }
   }
