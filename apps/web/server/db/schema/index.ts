@@ -12,8 +12,12 @@ import type {
   AttendanceException,
   Campaign,
   Contact,
+  DayCloseTemplate,
   Employee,
   Facility,
+  HrAttendance,
+  HrJob,
+  HrLeaveRequest,
   FinishedLot,
   GoodsReceipt,
   IncomingLot,
@@ -368,6 +372,26 @@ export const cmsPublishedSnapshots = pgTable('cms_published_snapshots', {
   publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
   publishedBy: text('published_by').notNull().default(''),
   status: text('status').notNull().default('published'),
+})
+
+export const erpHrJobs = pgTable('erp_hr_jobs', {
+  id: text('id').primaryKey(),
+  data: jsonb('data').$type<HrJob>().notNull(),
+})
+
+export const erpHrLeave = pgTable('erp_hr_leave', {
+  id: text('id').primaryKey(),
+  data: jsonb('data').$type<HrLeaveRequest>().notNull(),
+})
+
+export const erpHrAttendance = pgTable('erp_hr_attendance', {
+  id: text('id').primaryKey(),
+  data: jsonb('data').$type<HrAttendance>().notNull(),
+})
+
+export const erpDayCloseTemplates = pgTable('erp_day_close_templates', {
+  id: text('id').primaryKey(),
+  data: jsonb('data').$type<DayCloseTemplate>().notNull(),
 })
 
 export const crmEnquiryIntake = pgTable('crm_enquiry_intake', {

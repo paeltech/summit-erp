@@ -33,6 +33,10 @@ try {
   const snapshots = await sql`select product_id, status from cms_published_snapshots`
   const products = await denied('erp_products', () => sql`select id from erp_products limit 1`)
   const employees = await denied('erp_employees', () => sql`select id from erp_employees limit 1`)
+  const hrJobs = await denied('erp_hr_jobs', () => sql`select id from erp_hr_jobs limit 1`)
+  const hrLeave = await denied('erp_hr_leave', () => sql`select id from erp_hr_leave limit 1`)
+  const hrAttendance = await denied('erp_hr_attendance', () => sql`select id from erp_hr_attendance limit 1`)
+  const dayCloseTemplates = await denied('erp_day_close_templates', () => sql`select id from erp_day_close_templates limit 1`)
   const intakeRead = await denied('crm_enquiry_intake_select', () => sql`select id from crm_enquiry_intake limit 1`)
   const unpublished = snapshots.filter((row) => row.status !== 'published')
   const result = {
@@ -40,6 +44,10 @@ try {
       who[0]?.role === 'summit_public_api' &&
       products.denied &&
       employees.denied &&
+      hrJobs.denied &&
+      hrLeave.denied &&
+      hrAttendance.denied &&
+      dayCloseTemplates.denied &&
       intakeRead.denied &&
       unpublished.length === 0,
     role: who[0]?.role,
@@ -47,6 +55,10 @@ try {
     unpublishedVisible: unpublished.length,
     products,
     employees,
+    hrJobs,
+    hrLeave,
+    hrAttendance,
+    dayCloseTemplates,
     intakeRead,
   }
   console.log(JSON.stringify(result))

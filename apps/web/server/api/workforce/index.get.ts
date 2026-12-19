@@ -1,5 +1,6 @@
+import { listEmployeesForCaller } from '../../domain/hr'
 import { useStore } from '../../domain/store'
-import { assertCan } from '../../domain/permissions'
+import { assertCan, can } from '../../domain/permissions'
 import { requireUser } from '../../utils/session'
 import {
   facilityInScope,
@@ -10,7 +11,9 @@ import {
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
-  assertCan(user.role, 'workforce.write')
+  if (!can(user.role, 'workforce.write') && !can(user.role, 'hr.read')) {
+    assertCan(user.role, 'workforce.write')
+  }
   const store = useStore()
   const filters = parseDashboardFilters(getQuery(event) as Record<string, unknown>)
 
@@ -36,7 +39,7 @@ export default defineEventHandler(async (event) => {
       { label: 'Pending exceptions', value: exceptions.filter((e) => e.status === 'Pending').length },
       { label: 'Shifts tracked', value: new Set(employees.map((e) => e.shift)).size },
     ],
-    employees,
+    employees: listEmployeesForCaller({ ...store, employees }, user),
     exceptions: exceptions.map((ex) => ({
       ...ex,
       employee: store.employees.find((e) => e.id === ex.employeeId)?.name || ex.employeeId,

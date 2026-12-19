@@ -32,6 +32,14 @@ async function readDocs<T extends { id: string }>(
   return rows.map((r) => r.data as T)
 }
 
+async function readDocsSafe<T extends { id: string }>(db: Db | Tx, table: DocTable): Promise<T[]> {
+  try {
+    return await readDocs<T>(db, table)
+  } catch {
+    return []
+  }
+}
+
 function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeys)
   if (value && typeof value === 'object') {
@@ -176,6 +184,11 @@ export async function loadErpStoreFromDb(db: Db | Tx = getDb()): Promise<ErpStor
     db.select().from(schema.journalEvents),
     db.select().from(schema.erpIdempotency),
   ])
+  // Load HR collections after the main fan-out so a missing table cannot poison Layerbase max:1.
+  const hrJobs = await readDocsSafe<ErpStore['hrJobs'][number]>(db, schema.erpHrJobs)
+  const hrLeaveRequests = await readDocsSafe<ErpStore['hrLeaveRequests'][number]>(db, schema.erpHrLeave)
+  const hrAttendance = await readDocsSafe<ErpStore['hrAttendance'][number]>(db, schema.erpHrAttendance)
+  const dayCloseTemplates = await readDocsSafe<ErpStore['dayCloseTemplates'][number]>(db, schema.erpDayCloseTemplates)
 
   const config = (configRows[0]?.data as TenantConfig | undefined) ?? createSeedStore().config
 
@@ -228,6 +241,10 @@ export async function loadErpStoreFromDb(db: Db | Tx = getDb()): Promise<ErpStor
     maintenanceWos: maintenanceWos as ErpStore['maintenanceWos'],
     employees: employees as ErpStore['employees'],
     attendanceExceptions: attendanceExceptions as ErpStore['attendanceExceptions'],
+    hrJobs: (hrJobs || []) as ErpStore['hrJobs'],
+    hrLeaveRequests: (hrLeaveRequests || []) as ErpStore['hrLeaveRequests'],
+    hrAttendance: (hrAttendance || []) as ErpStore['hrAttendance'],
+    dayCloseTemplates: (dayCloseTemplates || []) as ErpStore['dayCloseTemplates'],
     actions: actions as ErpStore['actions'],
     metrics: metrics as ErpStore['metrics'],
     journal,
@@ -338,6 +355,10 @@ export async function saveErpStoreToDb(
     await syncDocs(tx, schema.erpMaintenanceWos, store.maintenanceWos, baseline?.maintenanceWos)
     await syncDocs(tx, schema.erpEmployees, store.employees, baseline?.employees)
     await syncDocs(tx, schema.erpAttendanceExceptions, store.attendanceExceptions, baseline?.attendanceExceptions)
+    await syncDocs(tx, schema.erpHrJobs, store.hrJobs || [], baseline?.hrJobs)
+    await syncDocs(tx, schema.erpHrLeave, store.hrLeaveRequests || [], baseline?.hrLeaveRequests)
+    await syncDocs(tx, schema.erpHrAttendance, store.hrAttendance || [], baseline?.hrAttendance)
+    await syncDocs(tx, schema.erpDayCloseTemplates, store.dayCloseTemplates || [], baseline?.dayCloseTemplates)
     await syncDocs(tx, schema.erpActions, store.actions, baseline?.actions)
     await syncDocs(tx, schema.erpMetrics, store.metrics, baseline?.metrics)
 

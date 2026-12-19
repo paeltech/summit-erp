@@ -5,7 +5,7 @@ import { enrichSeedStore } from './seed-enrichment'
 import type { ErpStore, Product, QuantityAxes, UnitLabel } from './types'
 
 /** Demo seed version — bump when fixtures change; store reset recreates from this. */
-export const SEED_VERSION = '2026-12-19-cms-v1'
+export const SEED_VERSION = '2026-12-19-cms-hr-v1'
 
 const FAC = 'fac-moshi'
 const day = (offset: number, hour = 10) => {
@@ -625,16 +625,33 @@ export function createSeedStore(): ErpStore {
       { id: 'MWO-013', assetId: 'AST-LAB-01', title: 'Annual calibration', status: 'Completed', priority: 'Medium' },
     ],
     employees: [
-      { id: 'EMP-01', name: 'Juma Kileo', department: 'Warehouse', shift: 'Day A' },
-      { id: 'EMP-02', name: 'Rehema Kyara', department: 'Production', shift: 'Day A' },
-      { id: 'EMP-03', name: 'Daniel Tarimo', department: 'Quality', shift: 'Day B' },
-      { id: 'EMP-04', name: 'Lightness Shao', department: 'Warehouse', shift: 'Day A' },
-      { id: 'EMP-05', name: 'Frank Mollel', department: 'Maintenance', shift: 'Day A' },
-      { id: 'EMP-06', name: 'Baraka Kimaro', department: 'Logistics', shift: 'Day B' },
-      { id: 'EMP-07', name: 'Neema Shirima', department: 'Quality', shift: 'Day A' },
-      { id: 'EMP-08', name: 'Peter Mushi', department: 'Production', shift: 'Day A' },
-      { id: 'EMP-09', name: 'Grace Lyimo', department: 'Sales', shift: 'Flex' },
-      { id: 'EMP-10', name: 'Hassan Omar', department: 'Finance', shift: 'Day A' },
+      { id: 'EMP-01', name: 'Juma Kileo', department: 'Warehouse', shift: 'Day A', jobId: 'JOB-WH', linkedUserId: 'u-recv', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-02', name: 'Rehema Kyara', department: 'Production', shift: 'Day A', jobId: 'JOB-OP', linkedUserId: 'u-op', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'shift', timezone: 'Africa/Dar_es_Salaam', shiftId: 'Day A' } },
+      { id: 'EMP-03', name: 'Daniel Tarimo', department: 'Quality', shift: 'Day B', jobId: 'JOB-QC', linkedUserId: 'u-chem', attendanceOnly: false, dayBoundary: { kind: 'shift', timezone: 'Africa/Dar_es_Salaam', shiftId: 'Day B' } },
+      { id: 'EMP-04', name: 'Lightness Shao', department: 'Warehouse', shift: 'Day A', jobId: 'JOB-WH', linkedUserId: 'u-wh', attendanceOnly: false },
+      { id: 'EMP-05', name: 'Frank Mollel', department: 'Maintenance', shift: 'Day A', linkedUserId: 'u-maint', attendanceOnly: false },
+      { id: 'EMP-06', name: 'Baraka Kimaro', department: 'Logistics', shift: 'Day B', linkedUserId: 'u-disp', attendanceOnly: false },
+      { id: 'EMP-07', name: 'Neema Shirima', department: 'Quality', shift: 'Day A', jobId: 'JOB-QC', linkedUserId: 'u-qc', attendanceOnly: false },
+      { id: 'EMP-08', name: 'Peter Mushi', department: 'Production', shift: 'Day A', linkedUserId: 'u-prod', attendanceOnly: false },
+      { id: 'EMP-09', name: 'Grace Lyimo', department: 'Sales', shift: 'Flex', linkedUserId: 'u-sales', attendanceOnly: false },
+      { id: 'EMP-10', name: 'Hassan Omar', department: 'Finance', shift: 'Day A', linkedUserId: 'u-fin', attendanceOnly: false, payroll: { nationalId: 'TZ-EMP-10', bankAccount: '010010', salary: 2200000 } },
+      { id: 'EMP-11', name: 'Neema Unlinked', department: 'Production', shift: 'Day A', jobId: 'JOB-OP', attendanceOnly: true, closesDays: false },
+    ],
+    hrJobs: [
+      { id: 'JOB-OP', title: 'Bottling operator', defaultRoleId: 'operator', dayCloseTemplateId: 'DCT-PROD' },
+      { id: 'JOB-WH', title: 'Warehouse clerk', defaultRoleId: 'warehouse', dayCloseTemplateId: 'DCT-WH' },
+      { id: 'JOB-QC', title: 'Quality chemist', defaultRoleId: 'chemist', dayCloseTemplateId: 'DCT-QC' },
+    ],
+    hrLeaveRequests: [
+      { id: 'LV-SEED-1', employeeId: 'EMP-11', from: '2026-12-21', to: '2026-12-22', reason: 'Family', status: 'requested' },
+    ],
+    hrAttendance: [
+      { id: 'ATT-SEED-1', employeeId: 'EMP-11', date: '2026-12-18', kind: 'punch', clockIn: '07:01', clockOut: '16:00' },
+    ],
+    dayCloseTemplates: [
+      { id: 'DCT-PROD', name: 'Production close', department: 'Production', lines: [{ key: 'wo', label: 'Open work orders' }] },
+      { id: 'DCT-WH', name: 'Warehouse close', department: 'Warehouse', lines: [{ key: 'picks', label: 'Open picks' }] },
+      { id: 'DCT-QC', name: 'Quality close', department: 'Quality', lines: [{ key: 'holds', label: 'QC holds' }] },
     ],
     attendanceExceptions: [
       { id: 'ATT-X-01', employeeId: 'EMP-02', date: '2026-11-13', issue: 'Missing clock-out', status: 'Pending' },

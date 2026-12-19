@@ -225,6 +225,22 @@ const statements = [
     "published_by" text DEFAULT '' NOT NULL,
     "status" text DEFAULT 'published' NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS "erp_hr_jobs" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_hr_leave" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_hr_attendance" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "erp_day_close_templates" (
+    "id" text PRIMARY KEY NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS "crm_enquiry_intake" (
     "id" text PRIMARY KEY NOT NULL,
     "payload" jsonb NOT NULL,

@@ -154,6 +154,16 @@ export const NAV_JOURNEYS: NavJourney[] = [
         ],
       },
       {
+        label: 'HR',
+        to: '/run-and-improve/hr',
+        permission: 'hr.read',
+        children: [
+          { label: 'People', to: '/run-and-improve/hr' },
+          { label: 'Jobs', to: '/run-and-improve/hr' },
+          { label: 'Leave', to: '/run-and-improve/hr' },
+        ],
+      },
+      {
         label: 'Analytics',
         to: '/run-and-improve/analytics',
         permission: 'analytics.read',

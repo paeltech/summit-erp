@@ -88,6 +88,9 @@ describe('public API worker surface', () => {
       '/api/finance',
       '/api/workforce',
       '/api/hr/employees',
+      '/api/hr/employees/EMP-01/payroll',
+      '/api/hr/jobs',
+      '/api/hr/leave',
       '/api/day-close/sessions/mine',
       '/api/crm',
     ]) {

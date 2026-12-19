@@ -448,11 +448,62 @@ export type MaintenanceWo = {
   priority: string
 }
 
+export type DayBoundary = {
+  kind: 'calendar' | 'shift'
+  timezone: string
+  shiftId?: string
+}
+
+export type EmployeePayroll = {
+  nationalId?: string
+  bankAccount?: string
+  salary?: number
+}
+
 export type Employee = {
   id: string
   name: string
   department: string
   shift: string
+  jobId?: string
+  linkedUserId?: string
+  attendanceOnly?: boolean
+  closesDays?: boolean
+  dayBoundary?: DayBoundary
+  payroll?: EmployeePayroll
+}
+
+export type HrJob = {
+  id: string
+  title: string
+  defaultRoleId: string
+  dayCloseTemplateId: string
+}
+
+export type HrLeaveRequest = {
+  id: string
+  employeeId: string
+  from: string
+  to: string
+  reason: string
+  status: 'requested' | 'approved' | 'rejected' | 'cancelled'
+}
+
+export type HrAttendance = {
+  id: string
+  employeeId: string
+  date: string
+  kind: 'punch' | 'roster'
+  clockIn?: string
+  clockOut?: string
+  shift?: string
+}
+
+export type DayCloseTemplate = {
+  id: string
+  name: string
+  department: string
+  lines: Array<{ key: string; label: string }>
 }
 
 export type AttendanceException = {
@@ -513,6 +564,10 @@ export type ErpStore = {
   maintenanceWos: MaintenanceWo[]
   employees: Employee[]
   attendanceExceptions: AttendanceException[]
+  hrJobs: HrJob[]
+  hrLeaveRequests: HrLeaveRequest[]
+  hrAttendance: HrAttendance[]
+  dayCloseTemplates: DayCloseTemplate[]
   actions: ActionItem[]
   metrics: MetricDefinition[]
   journal: JournalEvent[]

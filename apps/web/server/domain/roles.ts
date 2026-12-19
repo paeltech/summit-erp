@@ -25,6 +25,11 @@ export const PERMISSION_CATALOG: PermissionDef[] = [
   // Run & Improve
   { id: 'maintenance.write', label: 'Maintenance write', group: 'run', description: 'Assets and maintenance WOs' },
   { id: 'workforce.write', label: 'Workforce write', group: 'run', description: 'People and attendance' },
+  { id: 'hr.read', label: 'HR read', group: 'run', description: 'People, jobs, attendance, leave' },
+  { id: 'hr.write', label: 'HR write', group: 'run', description: 'Create and update HR records' },
+  { id: 'hr.leave.approve', label: 'HR leave approve', group: 'run', description: 'Approve or reject leave' },
+  { id: 'hr.payroll.read', label: 'HR payroll read', group: 'run', description: 'View payroll and PII' },
+  { id: 'hr.payroll.write', label: 'HR payroll write', group: 'run', description: 'Update payroll and PII' },
   { id: 'analytics.read', label: 'Analytics read', group: 'run', description: 'Dashboards, reports, actions' },
   // Admin
   { id: 'admin.*', label: 'Administration', group: 'admin', description: 'People, roles, config, audit' },
@@ -181,7 +186,7 @@ export function createSeedRoles(): RoleDefinition[] {
       id: 'hr',
       label: 'Human Resources',
       description: 'Workforce administration.',
-      permissions: ['workforce.write'],
+      permissions: ['workforce.write', 'hr.read', 'hr.write', 'hr.leave.approve', 'hr.payroll.read', 'hr.payroll.write'],
       active: true,
       system: true,
     },

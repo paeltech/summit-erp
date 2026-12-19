@@ -12,6 +12,7 @@ export const ROUTE_PERMISSIONS: { prefix: string; permission: string }[] = [
   { prefix: '/sell-and-settle/finance', permission: 'crm.read' },
   { prefix: '/run-and-improve/maintenance', permission: 'maintenance.write' },
   { prefix: '/run-and-improve/workforce', permission: 'workforce.write' },
+  { prefix: '/run-and-improve/hr', permission: 'hr.read' },
   { prefix: '/run-and-improve/analytics', permission: 'analytics.read' },
 ]
 

@@ -21,8 +21,35 @@ function mergeMissingSeedAccess(store: ErpStore) {
   const seed = createSeedStore()
   let changed = false
   for (const role of createSeedRoles()) {
-    if (!store.roles.some((row) => row.id === role.id)) {
+    const existing = store.roles.find((row) => row.id === role.id)
+    if (!existing) {
       store.roles.push(role)
+      changed = true
+    } else if (role.system && role.id === 'hr') {
+      for (const permission of role.permissions) {
+        if (!existing.permissions.includes(permission)) {
+          existing.permissions.push(permission)
+          changed = true
+        }
+      }
+    }
+  }
+  store.hrJobs ||= []
+  store.hrLeaveRequests ||= []
+  store.hrAttendance ||= []
+  store.dayCloseTemplates ||= []
+  if (!store.dayCloseTemplates.length) {
+    store.dayCloseTemplates.push(...seed.dayCloseTemplates)
+    changed = true
+  }
+  if (!store.hrJobs.length) {
+    store.hrJobs.push(...seed.hrJobs)
+    changed = true
+  }
+  if (!store.employees.some((row) => row.id === 'EMP-11')) {
+    const unlinked = seed.employees.find((row) => row.id === 'EMP-11')
+    if (unlinked) {
+      store.employees.push(unlinked)
       changed = true
     }
   }

@@ -45,6 +45,10 @@ try {
   const who = await publicSql`select current_user as role`
   const products = await denied(publicSql, 'erp_products', () => publicSql`select id from erp_products limit 1`)
   const employees = await denied(publicSql, 'erp_employees', () => publicSql`select id from erp_employees limit 1`)
+  const hrJobs = await denied(publicSql, 'erp_hr_jobs', () => publicSql`select id from erp_hr_jobs limit 1`)
+  const hrLeave = await denied(publicSql, 'erp_hr_leave', () => publicSql`select id from erp_hr_leave limit 1`)
+  const hrAttendance = await denied(publicSql, 'erp_hr_attendance', () => publicSql`select id from erp_hr_attendance limit 1`)
+  const dayCloseTemplates = await denied(publicSql, 'erp_day_close_templates', () => publicSql`select id from erp_day_close_templates limit 1`)
 
   const list = await fetch(`${BASE}/v1/products`, { headers: { origin: 'https://www.summitwine.com' } })
   const listBody = await list.json()
@@ -79,6 +83,10 @@ try {
       who[0]?.role === 'summit_public_api' &&
       products.denied &&
       employees.denied &&
+      hrJobs.denied &&
+      hrLeave.denied &&
+      hrAttendance.denied &&
+      dayCloseTemplates.denied &&
       list.status === 200 &&
       Array.isArray(listBody.products) &&
       !FORBIDDEN.test(JSON.stringify(listBody)) &&
@@ -91,6 +99,10 @@ try {
     role: who[0]?.role,
     productsDenied: products.denied,
     employeesDenied: employees.denied,
+    hrJobsDenied: hrJobs.denied,
+    hrLeaveDenied: hrLeave.denied,
+    hrAttendanceDenied: hrAttendance.denied,
+    dayCloseTemplatesDenied: dayCloseTemplates.denied,
     listStatus: list.status,
     publishedCount: Array.isArray(listBody.products) ? listBody.products.length : null,
     pRedPublished: published.status,
