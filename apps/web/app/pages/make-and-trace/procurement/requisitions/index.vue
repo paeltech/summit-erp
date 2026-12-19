@@ -33,9 +33,9 @@ const requisitionRows = computed(() =>
     <DomainDataTable
       :columns="[
         { key: 'id', label: 'ID' },
+        { key: 'date', label: 'Date' },
         { key: 'supplier', label: 'Supplier' },
         { key: 'product', label: 'Product' },
-        { key: 'date', label: 'Date' },
         { key: 'plannedQty', label: 'Quantity' },
         { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },

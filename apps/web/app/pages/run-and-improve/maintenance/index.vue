@@ -117,9 +117,9 @@ const assetMix = computed(() => {
           <DomainDataTable
             :columns="[
               { key: 'title', label: 'Title' },
+              { key: 'date', label: 'Date' },
               { key: 'asset', label: 'Asset' },
               { key: 'priority', label: 'Priority' },
-              { key: 'date', label: 'Date' },
               { key: 'status', label: 'Status' },
             ]"
             :rows="data.workOrders"

@@ -63,9 +63,9 @@ async function logActivity() {
           <DomainDataTable
             :columns="[
               { key: 'subject', label: 'Subject' },
+              { key: 'dueAt', label: 'Due' },
               { key: 'type', label: 'Type' },
               { key: 'account', label: 'Account' },
-              { key: 'dueAt', label: 'Due' },
               { key: 'status', label: 'Status' },
             ]"
             :rows="data.activities ?? []"

@@ -66,6 +66,8 @@ describe('goods receipts dates and days filter', () => {
     expect(text).toContain('Date')
     expect(text).toContain('GRN-2610-020')
     expect(text).toContain('12 Nov 2026')
+    const headers = page.findAll('th').map((cell) => cell.text().replace(/\s*[↑↓]\s*$/, '').trim())
+    expect(headers.slice(0, 2)).toEqual(['GRN', 'Date'])
     expect(text).toContain('Quantity')
     expect(text).toContain('Measure')
   })

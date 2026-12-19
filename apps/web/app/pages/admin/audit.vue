@@ -13,8 +13,8 @@ const data = await api('/api/admin', { query: queryParams.value })
     <DomainPageHeader title="Audit journal" subtitle="Posted events with actor, source, and payload." />
     <DomainDataTable
       :columns="[
-        { key: 'at', label: 'Date' },
         { key: 'type', label: 'Type' },
+        { key: 'at', label: 'Date' },
         { key: 'actorName', label: 'Actor' },
         { key: 'sourceId', label: 'Source' },
       ]"

@@ -14,8 +14,8 @@ const data = await api('/api/analytics', { query: queryParams.value })
     <DomainDataTable
       :columns="[
         { key: 'title', label: 'Action' },
-        { key: 'owner', label: 'Owner' },
         { key: 'dueAt', label: 'Due' },
+        { key: 'owner', label: 'Owner' },
         { key: 'status', label: 'Status' },
       ]"
       :rows="data.actions"

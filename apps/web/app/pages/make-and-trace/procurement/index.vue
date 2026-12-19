@@ -121,8 +121,8 @@ const decisions = computed(() =>
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'PO' },
-              { key: 'supplier', label: 'Supplier' },
               { key: 'date', label: 'Date' },
+              { key: 'supplier', label: 'Supplier' },
               { key: 'status', label: 'Status' },
             ]"
             :rows="(data.purchaseOrders || []).slice(0, 8)"
@@ -135,8 +135,8 @@ const decisions = computed(() =>
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'Trip' },
-              { key: 'supplier', label: 'Supplier' },
               { key: 'date', label: 'Date' },
+              { key: 'supplier', label: 'Supplier' },
               { key: 'status', label: 'Status' },
             ]"
             :rows="(data.trips || []).slice(0, 8)"

@@ -46,8 +46,8 @@ const supplies = computed(() => supplier.value?.supplies || [])
     <DomainDataTable
       :columns="[
         { key: 'id', label: 'PO' },
-        { key: 'product', label: 'Product' },
         { key: 'date', label: 'Date' },
+        { key: 'product', label: 'Product' },
         { key: 'plannedQty', label: 'Quantity' },
         { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },

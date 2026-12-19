@@ -39,9 +39,9 @@ watch(queryParams, () => search())
         <h3 class="mb-3 text-sm font-medium">Matches</h3>
         <DomainDataTable
           :columns="[
-            { key: 'type', label: 'Type' },
             { key: 'id', label: 'Record' },
             { key: 'date', label: 'Date' },
+            { key: 'type', label: 'Type' },
             { key: 'detail', label: 'Detail' },
           ]"
           :rows="data.results"

@@ -78,9 +78,9 @@ function onTransitioned(payload: { to: string }) {
       <DomainDataTable
         :columns="[
           { key: 'id', label: 'Trip' },
+          { key: 'date', label: 'Date' },
           { key: 'vehicle', label: 'Vehicle' },
           { key: 'driver', label: 'Driver' },
-          { key: 'date', label: 'Date' },
           { key: 'eta', label: 'ETA' },
           { key: 'status', label: 'Status' },
         ]"

@@ -27,9 +27,9 @@ const quotes = computed(() =>
     <DomainDataTable
       :columns="[
         { key: 'id', label: 'Quote' },
+        { key: 'date', label: 'Date' },
         { key: 'opportunity', label: 'Opportunity' },
         { key: 'account', label: 'Account' },
-        { key: 'date', label: 'Date' },
         { key: 'amount', label: 'Amount (TZS)' },
         { key: 'status', label: 'Status' },
       ]"

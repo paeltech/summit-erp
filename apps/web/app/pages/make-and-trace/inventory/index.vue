@@ -188,8 +188,8 @@ const qcMix = computed(() => {
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'Lot' },
-              { key: 'sku', label: 'SKU' },
               { key: 'date', label: 'Date' },
+              { key: 'sku', label: 'SKU' },
               { key: 'available', label: 'Available' },
               { key: 'materialsSummary', label: 'Produced from' },
               { key: 'qcStatus', label: 'QC' },

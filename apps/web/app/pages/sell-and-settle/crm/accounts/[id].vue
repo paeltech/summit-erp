@@ -34,8 +34,8 @@ const data = await $fetch(`/api/crm/accounts/${route.params.id}`, { query: query
         <DomainDataTable
           :columns="[
             { key: 'name', label: 'Name' },
-            { key: 'stage', label: 'Stage' },
             { key: 'date', label: 'Date' },
+            { key: 'stage', label: 'Stage' },
             { key: 'amount', label: 'Amount' },
           ]"
           :rows="data.opportunities.map((o) => ({ ...o, amount: o.amount.toLocaleString() }))"
