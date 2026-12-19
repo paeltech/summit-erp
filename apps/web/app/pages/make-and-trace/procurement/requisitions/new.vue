@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/procurement', { query: queryParams.value })
 const supplierId = ref(data.suppliers[0]?.id || '')
 const productId = ref(data.suppliers.length ? data.purchaseOrders[0]?.productId || 'p-red' : 'p-red')
 const plannedQty = ref(5000)

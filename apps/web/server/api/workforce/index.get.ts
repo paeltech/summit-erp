@@ -6,6 +6,7 @@ import {
   facilityInScope,
   matchesSearch,
   matchesStatus,
+  inRange,
   parseDashboardFilters,
 } from '../../domain/filters'
 
@@ -30,6 +31,7 @@ export default defineEventHandler(async (event) => {
     .filter((ex) => employeeIds.has(ex.employeeId) || filters.department === 'all')
     .filter((ex) => matchesStatus(ex.status, filters.status))
     .filter((ex) => matchesSearch([ex.issue, ex.employeeId, ex.id], filters.q))
+    .filter((ex) => inRange(ex.date, filters.range))
 
   return {
     filters,

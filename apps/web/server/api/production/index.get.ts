@@ -2,7 +2,8 @@ import { useStore } from '../../domain/store'
 import { requireUser } from '../../utils/session'
 import { assertCan } from '../../domain/permissions'
 import { bomCostMix, productionOutput, productionOutputByProductOverTime } from '../../domain/charts'
-import { parseDashboardFilters } from '../../domain/filters'
+import { inRange, parseDashboardFilters } from '../../domain/filters'
+import { workOrderDate } from '../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -11,19 +12,21 @@ export default defineEventHandler(async (event) => {
   const filters = parseDashboardFilters(getQuery(event) as Record<string, unknown>)
   const productName = (id: string) => store.products.find((p) => p.id === id)?.name || id
 
-  const open = store.workOrders.filter((w) => !['Closed', 'Complete'].includes(w.status))
+  const workOrders = store.workOrders.filter((w) => inRange(workOrderDate(store, w.id), filters.range))
+  const open = workOrders.filter((w) => !['Closed', 'Complete'].includes(w.status))
 
   return {
     kpis: [
       { label: 'Open work orders', value: open.length, href: '/make-and-trace/production' },
       { label: 'Approved definitions', value: store.workDefinitions.filter((d) => d.status === 'Approved').length, href: '/make-and-trace/production/definitions' },
-      { label: 'Bottles produced', value: store.workOrders.reduce((s, w) => s + (w.outputBottles || 0), 0), href: '/make-and-trace/production' },
-      { label: 'Finished lots', value: store.finishedLots.length, href: '/make-and-trace/inventory' },
+      { label: 'Bottles produced', value: workOrders.reduce((s, w) => s + (w.outputBottles || 0), 0), href: '/make-and-trace/production' },
+      { label: 'Finished lots', value: store.finishedLots.filter((l) => inRange(workOrderDate(store, l.workOrderId), filters.range)).length, href: '/make-and-trace/inventory' },
     ],
-    outputChart: productionOutput(store),
+    outputChart: productionOutput({ ...store, workOrders }),
     outputByProductOverTime: productionOutputByProductOverTime(store, { range: filters.range }),
-    workOrders: store.workOrders.map((w) => ({
+    workOrders: workOrders.map((w) => ({
       ...w,
+      date: workOrderDate(store, w.id),
       product: productName(w.productId),
       inputCount: w.inputs?.length || 0,
       outputCount: w.outputs?.length || 0,

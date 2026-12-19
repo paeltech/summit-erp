@@ -12,6 +12,7 @@ import {
   matchesStatus,
   parseDashboardFilters,
 } from '../../domain/filters'
+import { opportunityDate, salesOrderDate } from '../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -54,14 +55,14 @@ export default defineEventHandler(async (event) => {
       return matchesAccount(acc, filters)
     })
     .filter((o) => matchesSearch([o.name, o.id, o.stage], filters.q))
-    .filter((o) => inRange(o.expectedClose, filters.range) || filters.range === 'all')
+    .filter((o) => inRange(o.expectedClose, filters.range))
 
   const pipelineValue = openOpps.reduce((s, o) => s + o.amount, 0)
   const overdue = store.activities.filter((a) => {
     if (a.status !== 'Overdue') return false
     if (!a.accountId) return true
     const acc = store.accounts.find((x) => x.id === a.accountId)
-    return matchesAccount(acc, filters)
+    return matchesAccount(acc, filters) && inRange(a.dueAt, filters.range)
   })
   const stages = ['Qualify', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost'] as const
 
@@ -127,7 +128,8 @@ export default defineEventHandler(async (event) => {
           (s) =>
             !['Delivered', 'Draft'].includes(s.status) &&
             matchesAccount(store.accounts.find((a) => a.id === s.accountId), filters) &&
-            matchesStatus(s.status, filters.status),
+            matchesStatus(s.status, filters.status) &&
+            inRange(salesOrderDate(store, s.id), filters.range),
         ).length,
         href: '/sell-and-settle/crm/orders',
       },
@@ -163,6 +165,7 @@ export default defineEventHandler(async (event) => {
     leads: leads.map((l) => ({ ...l, owner: ownerName(l.ownerId) })),
     opportunities: openOpps.map((o) => ({
       ...o,
+      date: opportunityDate(store, o.id),
       account: accountName(o.accountId),
       owner: ownerName(o.ownerId),
     })),
@@ -173,8 +176,10 @@ export default defineEventHandler(async (event) => {
       })
       .filter((a) => matchesStatus(a.status, filters.status))
       .filter((a) => matchesSearch([a.subject, a.id, a.type], filters.q))
+      .filter((a) => inRange(a.dueAt, filters.range))
       .map((a) => ({
         ...a,
+        date: a.dueAt || '',
         account: accountName(a.accountId),
         owner: ownerName(a.ownerId),
       })),
@@ -183,8 +188,10 @@ export default defineEventHandler(async (event) => {
       .filter((so) => matchesAccount(store.accounts.find((a) => a.id === so.accountId), filters))
       .filter((so) => matchesStatus(so.status, filters.status))
       .filter((so) => matchesSearch([so.id, so.status], filters.q))
+      .filter((so) => inRange(salesOrderDate(store, so.id), filters.range))
       .map((so) => ({
         ...so,
+        date: salesOrderDate(store, so.id),
         account: accountName(so.accountId),
       })),
     stages,

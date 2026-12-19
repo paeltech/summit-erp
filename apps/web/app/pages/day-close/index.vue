@@ -6,7 +6,12 @@ await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 if (user.value?.role === 'cms_editor') await navigateTo('/auth/access-denied')
 
-const { data, refresh: refreshSession } = await useAsyncData('day-close-mine', () => api('/api/day-close/sessions/mine'))
+const { queryParams } = useWorkspaceFilters('home')
+const { data, refresh: refreshSession } = await useAsyncData(
+  'day-close-mine',
+  () => api('/api/day-close/sessions/mine', { query: queryParams.value }),
+  { watch: [queryParams] },
+)
 const session = computed(() => data.value?.current)
 const lineRows = computed(() => (session.value?.lines || []).map((line: { uom?: string }) => withMeasure(line)))
 const reason = ref('')

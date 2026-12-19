@@ -2,7 +2,8 @@
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/procurement', { query: queryParams.value })
 const po = computed(() => data.purchaseOrders.find((p) => p.id === route.params.id))
 const trips = computed(() => data.trips.filter((t) => t.purchaseOrderId === route.params.id))
 const lineRows = computed(() => (po.value?.lines || []).map((line) => withMeasure(line)))
@@ -79,10 +80,11 @@ function onTransitioned(payload: { to: string }) {
           { key: 'id', label: 'Trip' },
           { key: 'vehicle', label: 'Vehicle' },
           { key: 'driver', label: 'Driver' },
+          { key: 'date', label: 'Date' },
           { key: 'eta', label: 'ETA' },
           { key: 'status', label: 'Status' },
         ]"
-        :rows="trips"
+        :rows="trips.map((row) => ({ ...row, date: row.date || row.eta || '' }))"
       >
         <template #cell-status="{ row }">
           <DomainStatusBadge :value="String(row.status)" />

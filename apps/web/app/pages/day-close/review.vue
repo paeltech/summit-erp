@@ -6,7 +6,12 @@ await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 if (user.value?.role === 'cms_editor') await navigateTo('/auth/access-denied')
 
-const { data, refresh: refreshReview } = await useAsyncData('day-close-review', () => api('/api/day-close/review'))
+const { queryParams } = useWorkspaceFilters('home')
+const { data, refresh: refreshReview } = await useAsyncData(
+  'day-close-review',
+  () => api('/api/day-close/review', { query: queryParams.value }),
+  { watch: [queryParams] },
+)
 const sessions = computed(() => data.value?.sessions || [])
 const incomplete = computed(() => data.value?.incomplete || [])
 const selected = computed(() => sessions.value[0])
@@ -34,6 +39,7 @@ async function waive() {
         :columns="[
           { key: 'id', label: 'Session' },
           { key: 'employeeId', label: 'Employee' },
+          { key: 'date', label: 'Date' },
           { key: 'status', label: 'Status' },
           { key: 'closeUnitKey', label: 'Close unit' },
         ]"
@@ -58,6 +64,7 @@ async function waive() {
       <DomainDataTable
         :columns="[
           { key: 'id', label: 'Session' },
+          { key: 'date', label: 'Date' },
           { key: 'status', label: 'Status' },
         ]"
         :rows="incomplete"

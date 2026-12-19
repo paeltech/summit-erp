@@ -5,10 +5,19 @@ const { user, refresh, can } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
+const { queryParams } = useWorkspaceFilters('run')
 const { data: people, refresh: refreshPeople } = await useAsyncData('hr-people', () => api('/api/hr/employees'))
 const { data: jobsData } = await useAsyncData('hr-jobs', () => api('/api/hr/jobs'))
-const { data: leaveData, refresh: refreshLeave } = await useAsyncData('hr-leave', () => api('/api/hr/leave'))
-const { data: attendanceData, refresh: refreshAttendance } = await useAsyncData('hr-attendance', () => api('/api/hr/attendance'))
+const { data: leaveData, refresh: refreshLeave } = await useAsyncData(
+  'hr-leave',
+  () => api('/api/hr/leave', { query: queryParams.value }),
+  { watch: [queryParams] },
+)
+const { data: attendanceData, refresh: refreshAttendance } = await useAsyncData(
+  'hr-attendance',
+  () => api('/api/hr/attendance', { query: queryParams.value }),
+  { watch: [queryParams] },
+)
 
 const createOpen = ref(false)
 const form = reactive({ name: '', department: 'Production', shift: 'Day A' })
@@ -19,7 +28,12 @@ const errorMessage = ref('')
 
 const employees = computed(() => people.value?.employees || [])
 const jobs = computed(() => jobsData.value?.jobs || [])
-const leave = computed(() => leaveData.value?.leave || [])
+const leave = computed(() =>
+  (leaveData.value?.leave || []).map((row: { date?: string; from?: string }) => ({
+    ...row,
+    date: row.date || row.from || '',
+  })),
+)
 const selected = computed(() => employees.value.find((row: { id: string }) => row.id === selectedId.value) || employees.value[0])
 const canViewPayroll = computed(() => Boolean(people.value?.canViewPayroll) && can('hr.payroll.read'))
 
@@ -163,6 +177,7 @@ async function approveLeave() {
       <DomainDataTable
         :columns="[
           { key: 'id', label: 'Request' },
+          { key: 'date', label: 'Date' },
           { key: 'status', label: 'Status' },
           { key: 'reason', label: 'Reason' },
         ]"

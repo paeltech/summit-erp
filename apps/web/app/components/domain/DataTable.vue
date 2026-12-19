@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { filterRows, sortRows } from '../../../lib/table-query'
+import { DATE_COLUMN_KEYS, formatDate } from '../../utils/dates'
 
 type Column = {
   key: string
@@ -49,6 +50,12 @@ const displayed = computed(() => {
 function sortIndicator(key: string) {
   if (sortKey.value !== key) return ''
   return sortDir.value === 'asc' ? ' ↑' : ' ↓'
+}
+
+function cellText(row: T, key: string) {
+  const value = row[key]
+  if (DATE_COLUMN_KEYS.has(key)) return formatDate(value == null ? '' : String(value))
+  return value
 }
 </script>
 
@@ -109,9 +116,9 @@ function sortIndicator(key: string) {
         >
           <td v-for="col in columns" :key="col.key" class="px-3 py-2.5 align-middle" :class="col.class">
             <NuxtLink v-if="rowLink && col.key === columns[0]?.key" :to="rowLink(row)" class="font-medium text-ink hover:underline">
-              <slot :name="`cell-${col.key}`" :row="row">{{ row[col.key] }}</slot>
+              <slot :name="`cell-${col.key}`" :row="row">{{ cellText(row, col.key) }}</slot>
             </NuxtLink>
-            <slot v-else :name="`cell-${col.key}`" :row="row">{{ row[col.key] }}</slot>
+            <slot v-else :name="`cell-${col.key}`" :row="row">{{ cellText(row, col.key) }}</slot>
           </td>
         </tr>
       </tbody>

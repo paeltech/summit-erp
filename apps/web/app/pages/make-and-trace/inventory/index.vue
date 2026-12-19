@@ -189,6 +189,7 @@ const qcMix = computed(() => {
             :columns="[
               { key: 'id', label: 'Lot' },
               { key: 'sku', label: 'SKU' },
+              { key: 'date', label: 'Date' },
               { key: 'available', label: 'Available' },
               { key: 'materialsSummary', label: 'Produced from' },
               { key: 'qcStatus', label: 'QC' },

@@ -3,9 +3,11 @@ definePageMeta({ layout: 'app' })
 const api = useApiFetch()
 const route = useRoute()
 const { can } = useSession()
+const { queryParams } = useWorkspaceFilters('make')
 const { data, error, refresh } = await useAsyncData(
   `product-label-${route.params.id}`,
-  () => api(`/api/products/${route.params.id}`),
+  () => api(`/api/products/${route.params.id}`, { query: queryParams.value }),
+  { watch: [queryParams] },
 )
 
 const canWrite = computed(() => can('inventory.transfer') || can('admin.*'))
@@ -159,6 +161,7 @@ async function saveWineAttrs() {
       <DomainDataTable
         :columns="[
           { key: 'id', label: 'Lot' },
+          { key: 'date', label: 'Date' },
           { key: 'bottles', label: 'Bottles' },
           { key: 'available', label: 'Available' },
           { key: 'qcStatus', label: 'QC' },

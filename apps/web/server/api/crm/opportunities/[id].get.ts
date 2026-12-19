@@ -2,6 +2,7 @@ import { convertValidationErrors } from '../../../domain/crm-convert-to-order'
 import { useStore } from '../../../domain/store'
 import { assertCan } from '../../../domain/permissions'
 import { requireUser } from '../../../utils/session'
+import { salesOrderDate } from '../../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -34,7 +35,9 @@ export default defineEventHandler(async (event) => {
       reasons,
       creditRule: 'Account must be Active and creditLimit must cover the order unless admin override',
     },
-    salesOrders: store.salesOrders.filter((row) => row.opportunityId === opportunity.id),
+    salesOrders: store.salesOrders
+      .filter((row) => row.opportunityId === opportunity.id)
+      .map((row) => ({ ...row, date: salesOrderDate(store, row.id) })),
     salesOrderCount: store.salesOrders.length,
     products: store.products
       .filter((product) => product.itemType === 'finished_good' || product.family === 'wine')

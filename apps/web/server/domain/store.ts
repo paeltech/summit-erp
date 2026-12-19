@@ -1,4 +1,5 @@
 import { loadErpStoreFromDb, saveErpStoreToDb, seedErpStoreToDb } from '../db/repository'
+import { receiptDate } from './dates'
 import { productIdForTrip, resolveItemUom } from './measure'
 import { getDb, isDemoMode } from '../utils/db'
 import { createSeedRoles } from './roles'
@@ -191,6 +192,13 @@ function mergeMissingSeedAccess(store: ErpStore) {
       const uom = resolveItemUom(store, productIdForTrip(store, row.tripId), trip?.uom)
       if (uom) {
         row.uom = uom
+        changed = true
+      }
+    }
+    if (!row.postedAt) {
+      const postedAt = receiptDate(store, row)
+      if (postedAt) {
+        row.postedAt = postedAt
         changed = true
       }
     }

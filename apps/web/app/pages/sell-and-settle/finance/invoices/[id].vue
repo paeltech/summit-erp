@@ -5,7 +5,8 @@ const route = useRoute()
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await api('/api/finance')
+const { queryParams } = useWorkspaceFilters('sell')
+const data = await api('/api/finance', { query: queryParams.value })
 const invoice = data.invoices.find((i) => i.id === route.params.id)
 if (!invoice) {
   await navigateTo('/sell-and-settle/finance')
@@ -27,6 +28,7 @@ if (!invoice) {
       :record-id="invoice.account"
       :lines="[
         { label: 'Sales order', value: invoice.salesOrderId },
+        { label: 'Date', value: formatDate(invoice.date) },
         { label: 'Status', value: invoice.status },
         { label: 'Amount', value: `${invoice.amount.toLocaleString()} TZS` },
         { label: 'Balance', value: `${invoice.balance.toLocaleString()} TZS` },

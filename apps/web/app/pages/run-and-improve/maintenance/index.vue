@@ -119,6 +119,7 @@ const assetMix = computed(() => {
               { key: 'title', label: 'Title' },
               { key: 'asset', label: 'Asset' },
               { key: 'priority', label: 'Priority' },
+              { key: 'date', label: 'Date' },
               { key: 'status', label: 'Status' },
             ]"
             :rows="data.workOrders"

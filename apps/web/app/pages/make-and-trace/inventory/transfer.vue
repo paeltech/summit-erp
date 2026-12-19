@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const inventory = await api('/api/inventory')
+const { queryParams } = useWorkspaceFilters('make')
+const inventory = await api('/api/inventory', { query: queryParams.value })
 const eligibleLots = computed(() => inventory.stock.filter((l) => ['Released', 'Partially Released'].includes(l.qcStatus)))
 const lotId = ref(eligibleLots.value[0]?.id || inventory.stock[0]?.id || '')
 const tankId = ref(inventory.tanks[0]?.id || '')

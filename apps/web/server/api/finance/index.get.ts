@@ -7,8 +7,10 @@ import {
   matchesAccount,
   matchesSearch,
   matchesStatus,
+  inRange,
   parseDashboardFilters,
 } from '../../domain/filters'
+import { invoiceDate } from '../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -25,6 +27,7 @@ export default defineEventHandler(async (event) => {
     .filter((inv) => matchesAccount(store.accounts.find((a) => a.id === inv.accountId), filters))
     .filter((inv) => matchesStatus(inv.status, filters.status))
     .filter((inv) => matchesSearch([inv.id, accountName(inv.accountId), inv.status], filters.q))
+    .filter((inv) => inRange(invoiceDate(store, inv.id), filters.range))
 
   const outstanding = invoices.reduce((s, i) => s + (i.amount - i.paid), 0)
   const scoped = { ...store, invoices }
@@ -66,6 +69,7 @@ export default defineEventHandler(async (event) => {
       ...inv,
       account: accountName(inv.accountId),
       balance: inv.amount - inv.paid,
+      date: invoiceDate(store, inv.id),
     })),
   }
 })

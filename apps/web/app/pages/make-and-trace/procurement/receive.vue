@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/procurement', { query: queryParams.value })
 const pendingTrips = computed(() => data.trips.filter((t) => t.status !== 'Received'))
 const tripId = ref(pendingTrips.value[0]?.id || '')
 const supplierLot = ref('')

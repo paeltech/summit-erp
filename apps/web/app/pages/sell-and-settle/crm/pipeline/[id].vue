@@ -94,6 +94,7 @@ async function submitConvert() {
         v-if="data.salesOrders?.length"
         :columns="[
           { key: 'id', label: 'Order' },
+          { key: 'date', label: 'Date' },
           { key: 'status', label: 'Status' },
         ]"
         :rows="data.salesOrders"

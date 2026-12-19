@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const inventory = await api('/api/inventory')
+const { queryParams } = useWorkspaceFilters('make')
+const inventory = await api('/api/inventory', { query: queryParams.value })
 const notes = ref('')
 const submitted = ref(false)
 </script>

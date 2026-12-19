@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/production')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/production', { query: queryParams.value })
 const workOrderId = ref(data.workOrders[0]?.id || '')
 const tankId = ref(data.tanks[0]?.id || '')
 const actualLitres = ref(500)

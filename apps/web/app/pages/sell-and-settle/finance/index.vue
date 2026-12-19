@@ -109,6 +109,7 @@ const statusMix = computed(() => {
           :columns="[
             { key: 'id', label: 'Invoice' },
             { key: 'account', label: 'Account' },
+            { key: 'date', label: 'Date' },
             { key: 'amount', label: 'Amount' },
             { key: 'balance', label: 'Balance' },
             { key: 'status', label: 'Status' },

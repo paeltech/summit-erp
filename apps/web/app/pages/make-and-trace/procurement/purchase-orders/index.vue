@@ -15,6 +15,7 @@ const purchaseOrderRows = computed(() =>
     withMeasure({
       ...row,
       plannedQty: row.plannedQty ?? row.plannedLitres ?? 0,
+      date: row.date || row.createdAt || '',
     }),
   ),
 )
@@ -72,6 +73,7 @@ const poFields = [
         { key: 'id', label: 'PO' },
         { key: 'supplier', label: 'Supplier' },
         { key: 'product', label: 'Product' },
+        { key: 'date', label: 'Date' },
         { key: 'plannedQty', label: 'Quantity' },
         { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },

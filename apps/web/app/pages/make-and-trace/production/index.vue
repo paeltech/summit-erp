@@ -113,6 +113,7 @@ const statusMix = computed(() => {
           :columns="[
             { key: 'id', label: 'Work order' },
             { key: 'product', label: 'Primary product' },
+            { key: 'date', label: 'Date' },
             { key: 'targetLitres', label: 'Target (L)' },
             { key: 'status', label: 'Status' },
           ]"

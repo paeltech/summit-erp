@@ -101,6 +101,7 @@ const decisions = computed(() =>
             { key: 'id', label: 'Inspection' },
             { key: 'lotId', label: 'Lot' },
             { key: 'product', label: 'Product' },
+            { key: 'date', label: 'Date' },
             { key: 'status', label: 'Status' },
           ]"
           :rows="data.inspections || []"

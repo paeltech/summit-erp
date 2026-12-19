@@ -4,7 +4,8 @@ definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await api('/api/crm')
+const { queryParams } = useWorkspaceFilters('sell')
+const data = await api('/api/crm', { query: queryParams.value })
 
 const quotes = computed(() =>
   data.opportunities
@@ -14,6 +15,7 @@ const quotes = computed(() =>
       opportunity: o.name,
       account: o.account,
       amount: o.amount.toLocaleString(),
+      date: o.date || o.expectedClose || '',
       status: o.stage === 'Proposal' ? 'Draft' : 'Sent',
     })),
 )
@@ -27,6 +29,7 @@ const quotes = computed(() =>
         { key: 'id', label: 'Quote' },
         { key: 'opportunity', label: 'Opportunity' },
         { key: 'account', label: 'Account' },
+        { key: 'date', label: 'Date' },
         { key: 'amount', label: 'Amount (TZS)' },
         { key: 'status', label: 'Status' },
       ]"

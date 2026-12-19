@@ -122,6 +122,7 @@ const decisions = computed(() =>
             :columns="[
               { key: 'id', label: 'PO' },
               { key: 'supplier', label: 'Supplier' },
+              { key: 'date', label: 'Date' },
               { key: 'status', label: 'Status' },
             ]"
             :rows="(data.purchaseOrders || []).slice(0, 8)"
@@ -135,6 +136,7 @@ const decisions = computed(() =>
             :columns="[
               { key: 'id', label: 'Trip' },
               { key: 'supplier', label: 'Supplier' },
+              { key: 'date', label: 'Date' },
               { key: 'status', label: 'Status' },
             ]"
             :rows="(data.trips || []).slice(0, 8)"

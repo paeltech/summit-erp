@@ -2,7 +2,8 @@
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/procurement', { query: queryParams.value })
 const supplier = computed(() => data.suppliers.find((s) => s.id === route.params.id))
 const orders = computed(() =>
   data.purchaseOrders
@@ -11,6 +12,7 @@ const orders = computed(() =>
       withMeasure({
         ...row,
         plannedQty: row.plannedQty ?? row.plannedLitres ?? 0,
+        date: row.date || row.createdAt || '',
       }),
     ),
 )
@@ -37,6 +39,7 @@ const orders = computed(() =>
       :columns="[
         { key: 'id', label: 'PO' },
         { key: 'product', label: 'Product' },
+        { key: 'date', label: 'Date' },
         { key: 'plannedQty', label: 'Quantity' },
         { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/procurement', { query: queryParams.value })
 const openPos = computed(() => data.purchaseOrders.filter((p) => p.status !== 'Closed'))
 const purchaseOrderId = ref(openPos.value[0]?.id || '')
 const vehicle = ref('T 000 ABC')

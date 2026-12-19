@@ -1,13 +1,19 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const { data } = await useAsyncData(
+  () => `procurement-receipts-${queryParams.value.range}-${queryParams.value.facility}`,
+  () => api('/api/procurement', { query: queryParams.value }),
+  { watch: [queryParams] },
+)
 const receiptRows = computed(() =>
-  (data.receipts || []).map((row) =>
+  (data.value?.receipts || []).map((row) =>
     withMeasure({
       ...row,
       measuredQty: row.measuredQty ?? row.measuredLitres ?? 0,
       varianceQty: row.varianceQty ?? row.varianceLitres ?? 0,
+      date: row.date || row.postedAt || '',
     }),
   ),
 )
@@ -20,6 +26,7 @@ const receiptRows = computed(() =>
       :columns="[
         { key: 'id', label: 'GRN' },
         { key: 'supplierLot', label: 'Supplier lot' },
+        { key: 'date', label: 'Date' },
         { key: 'measuredQty', label: 'Quantity' },
         { key: 'measure', label: 'Measure' },
         { key: 'varianceQty', label: 'Variance' },

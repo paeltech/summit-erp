@@ -2,7 +2,8 @@
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/procurement', { query: queryParams.value })
 const receipt = computed(() => data.receipts.find((r) => r.id === route.params.id))
 const trip = computed(() => data.trips.find((t) => t.id === receipt.value?.tripId))
 const measure = computed(() => measureLabel(receipt.value?.uom || trip.value?.uom))
@@ -45,7 +46,7 @@ const varianceQty = computed(() => receipt.value?.varianceQty ?? receipt.value?.
         { label: 'Measured', value: `${measuredQty} ${measure}` },
         { label: 'Variance', value: `${varianceQty} ${measure}` },
         { label: 'Evidence file', value: receipt.evidence || '—' },
-        { label: 'Posted', value: receipt.postedAt },
+        { label: 'Posted', value: formatDate(receipt.date || receipt.postedAt) },
         { label: 'Trip', value: trip?.id || receipt.tripId },
       ]"
     />

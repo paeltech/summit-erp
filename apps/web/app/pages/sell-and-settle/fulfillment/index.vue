@@ -114,6 +114,7 @@ const decisions = computed(() => {
             :columns="[
               { key: 'id', label: 'Order' },
               { key: 'account', label: 'Account' },
+              { key: 'date', label: 'Date' },
               { key: 'status', label: 'Status' },
             ]"
             :rows="data.salesOrders"
@@ -126,6 +127,7 @@ const decisions = computed(() => {
             :columns="[
               { key: 'id', label: 'Shipment' },
               { key: 'salesOrderId', label: 'Order' },
+              { key: 'date', label: 'Date' },
               { key: 'cases', label: 'Cases' },
               { key: 'status', label: 'Status' },
             ]"

@@ -58,7 +58,8 @@ const suppliers = computed(() => {
           @saved="refresh()"
         />
       </template>
-    </DomainPageHeader>    <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
+    </DomainPageHeader>
+    <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <DomainDataTable
       v-else
       :columns="[

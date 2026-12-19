@@ -4,7 +4,8 @@ const route = useRoute()
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await $fetch(`/api/crm/accounts/${route.params.id}`)
+const { queryParams } = useWorkspaceFilters('sell')
+const data = await $fetch(`/api/crm/accounts/${route.params.id}`, { query: queryParams.value })
 </script>
 
 <template>
@@ -34,6 +35,7 @@ const data = await $fetch(`/api/crm/accounts/${route.params.id}`)
           :columns="[
             { key: 'name', label: 'Name' },
             { key: 'stage', label: 'Stage' },
+            { key: 'date', label: 'Date' },
             { key: 'amount', label: 'Amount' },
           ]"
           :rows="data.opportunities.map((o) => ({ ...o, amount: o.amount.toLocaleString() }))"
@@ -51,6 +53,7 @@ const data = await $fetch(`/api/crm/accounts/${route.params.id}`)
         <DomainDataTable
           :columns="[
             { key: 'id', label: 'Order' },
+            { key: 'date', label: 'Date' },
             { key: 'status', label: 'Status' },
           ]"
           :rows="data.orders"
@@ -66,6 +69,7 @@ const data = await $fetch(`/api/crm/accounts/${route.params.id}`)
         <DomainDataTable
           :columns="[
             { key: 'id', label: 'Invoice' },
+            { key: 'date', label: 'Date' },
             { key: 'status', label: 'Status' },
             { key: 'amount', label: 'Amount' },
           ]"

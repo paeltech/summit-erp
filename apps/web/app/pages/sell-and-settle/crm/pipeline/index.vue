@@ -78,6 +78,7 @@ const boardStages = ['Qualify', 'Proposal', 'Negotiation']
           { key: 'name', label: 'Opportunity' },
           { key: 'account', label: 'Account' },
           { key: 'stage', label: 'Stage' },
+          { key: 'date', label: 'Date' },
           { key: 'amount', label: 'Amount (TZS)' },
         ]"
         :rows="data.opportunities.map((o) => ({ ...o, amount: o.amount.toLocaleString() }))"

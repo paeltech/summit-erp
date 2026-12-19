@@ -1,12 +1,15 @@
 import { useStore } from '../../domain/store'
 import { requireUser } from '../../utils/session'
 import { assertCan } from '../../domain/permissions'
+import { finishedLotDate, incomingLotDate, receiptDate } from '../../domain/dates'
+import { inRange, parseDashboardFilters } from '../../domain/filters'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   assertCan(user.role, 'trace.read')
   const query = getQuery(event)
   const q = String(query.q || '').trim().toLowerCase()
+  const filters = parseDashboardFilters(query as Record<string, unknown>)
   const store = useStore()
   const productName = (id: string) => store.products.find((p) => p.id === id)?.name || id
 
@@ -18,28 +21,34 @@ export default defineEventHandler(async (event) => {
 
   const receipts = store.receipts
     .filter((r) => matches(r.id, [r.supplierLot, r.incomingLotId, r.tripId]))
+    .filter((r) => inRange(receiptDate(store, r), filters.range))
     .map((r) => ({
       type: 'Goods receipt',
       id: r.id,
       detail: `${r.measuredLitres} L · lot ${r.incomingLotId}`,
+      date: receiptDate(store, r),
       href: `/make-and-trace/procurement/receipts/${r.id}`,
     }))
 
   const lots = store.incomingLots
     .filter((l) => matches(l.id, [l.receiptId, productName(l.productId)]))
+    .filter((l) => inRange(incomingLotDate(store, l.id), filters.range))
     .map((l) => ({
       type: 'Incoming lot',
       id: l.id,
       detail: `${productName(l.productId)} · ${l.qcStatus}`,
+      date: incomingLotDate(store, l.id),
       href: `/make-and-trace/quality/inspections/${store.inspections.find((i) => i.lotId === l.id)?.id || ''}`,
     }))
 
   const finished = store.finishedLots
     .filter((l) => matches(l.id, [l.workOrderId, productName(l.productId)]))
+    .filter((l) => inRange(finishedLotDate(store, l.id), filters.range))
     .map((l) => ({
       type: 'Finished lot',
       id: l.id,
       detail: `${productName(l.productId)} · ${l.bottles} bottles`,
+      date: finishedLotDate(store, l.id),
       href: `/make-and-trace/traceability?q=${l.id}`,
     }))
 

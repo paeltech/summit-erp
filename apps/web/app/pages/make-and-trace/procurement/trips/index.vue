@@ -1,12 +1,18 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const { data } = await useAsyncData(
+  () => `procurement-trips-${queryParams.value.range}`,
+  () => api('/api/procurement', { query: queryParams.value }),
+  { watch: [queryParams] },
+)
 const tripRows = computed(() =>
-  (data.trips || []).map((row) =>
+  (data.value?.trips || []).map((row) =>
     withMeasure({
       ...row,
       plannedQty: row.plannedQty ?? row.plannedLitres ?? 0,
+      date: row.date || row.eta || '',
     }),
   ),
 )
@@ -27,6 +33,7 @@ const tripRows = computed(() =>
         { key: 'supplier', label: 'Supplier' },
         { key: 'vehicle', label: 'Vehicle' },
         { key: 'driver', label: 'Driver' },
+        { key: 'date', label: 'Date' },
         { key: 'plannedQty', label: 'Quantity' },
         { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },
