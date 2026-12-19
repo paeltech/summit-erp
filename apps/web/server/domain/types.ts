@@ -383,6 +383,8 @@ export type Opportunity = {
   expectedClose: string
   ownerId: string
   status: string
+  /** Set only by Convert to order. Seed OPP-006 may already have historical sales orders. */
+  convertedSalesOrderId?: string
 }
 
 export type Activity = {

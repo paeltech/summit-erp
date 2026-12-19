@@ -81,7 +81,7 @@ const boardStages = ['Qualify', 'Proposal', 'Negotiation']
           { key: 'amount', label: 'Amount (TZS)' },
         ]"
         :rows="data.opportunities.map((o) => ({ ...o, amount: o.amount.toLocaleString() }))"
-        :row-link="(row) => (row.accountId ? `/sell-and-settle/crm/accounts/${row.accountId}` : '/sell-and-settle/crm/pipeline')"
+        :row-link="(row) => `/sell-and-settle/crm/pipeline/${row.id}`"
       />
     </template>
   </div>

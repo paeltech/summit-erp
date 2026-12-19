@@ -1,4 +1,5 @@
 import { useStore } from '../../domain/store'
+import { ingestWebsiteEnquiries } from '../../db/enquiry-intake'
 import { requireUser } from '../../utils/session'
 import { assertCan } from '../../domain/permissions'
 import { crmFunnel, pipelineByStage } from '../../domain/charts'
@@ -15,6 +16,7 @@ import {
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   assertCan(user.role, 'crm.read')
+  await ingestWebsiteEnquiries()
   const store = useStore()
   const filters = parseDashboardFilters(getQuery(event) as Record<string, unknown>)
 
