@@ -2,7 +2,8 @@ import { useStore } from '../../domain/store'
 import { requireUser } from '../../utils/session'
 import { assertCan } from '../../domain/permissions'
 import { actionTrend, inboundVolumeSeries, pipelineByStage, qcStatusMix } from '../../domain/charts'
-import { parseDashboardFilters } from '../../domain/filters'
+import { inRange, parseDashboardFilters } from '../../domain/filters'
+import { finishedLotDate, incomingLotDate, maintenanceDate } from '../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -28,13 +29,15 @@ export default defineEventHandler(async (event) => {
         Finance: ['Finance'],
       }
       const aliases = map[ownerDept] || [ownerDept]
-      return aliases.some((alias) => a.owner.includes(alias) || a.owner === alias)
+      if (!aliases.some((alias) => a.owner.includes(alias) || a.owner === alias)) return false
     }
-    return true
+    return inRange(a.dueAt, filters.range)
   })
 
   const maintenance = store.maintenanceWos.filter(
-    (w) => filters.priority === 'all' || w.priority === filters.priority,
+    (w) =>
+      (filters.priority === 'all' || w.priority === filters.priority) &&
+      inRange(maintenanceDate(store, w.id), filters.range),
   )
 
   return {
@@ -51,13 +54,20 @@ export default defineEventHandler(async (event) => {
         value: maintenance.filter((w) => w.status !== 'Completed').length,
         href: '/run-and-improve/maintenance',
       },
-      { label: 'Journal events', value: store.journal.length, href: '/admin/audit' },
+      { label: 'Journal events', value: store.journal.filter((row) => inRange(row.at, filters.range)).length, href: '/admin/audit' },
     ],
     metrics: store.metrics,
     actions,
     trendChart: actionTrend({ ...store, actions }),
     inboundChart: inboundVolumeSeries(store, { range: filters.range }),
-    pipelineChart: pipelineByStage(store),
-    qcChart: qcStatusMix(store),
+    pipelineChart: pipelineByStage({
+      ...store,
+      opportunities: store.opportunities.filter((o) => inRange(o.expectedClose, filters.range)),
+    }),
+    qcChart: qcStatusMix({
+      ...store,
+      incomingLots: store.incomingLots.filter((l) => inRange(incomingLotDate(store, l.id), filters.range)),
+      finishedLots: store.finishedLots.filter((l) => inRange(finishedLotDate(store, l.id), filters.range)),
+    }),
   }
 })

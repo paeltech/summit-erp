@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/quality')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/quality', { query: queryParams.value })
 </script>
 
 <template>
@@ -10,8 +11,8 @@ const data = await api('/api/quality')
     <DomainDataTable
       :columns="[
         { key: 'title', label: 'Action' },
-        { key: 'owner', label: 'Owner' },
         { key: 'dueAt', label: 'Due' },
+        { key: 'owner', label: 'Owner' },
         { key: 'status', label: 'Status' },
       ]"
       :rows="data.capa"

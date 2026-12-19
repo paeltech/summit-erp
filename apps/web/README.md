@@ -38,7 +38,8 @@ Open http://localhost:3000 and sign in.
 
 ```bash
 pnpm db:push:erp   # additive ERP tables (safe with existing Auth tables)
-pnpm db:seed       # idempotent fixtures (roles, config, labels, journeys)
+pnpm db:seed       # idempotent fixtures; skips when erp_meta.seed_version already exists
+pnpm db:seed -- --force  # reload fixtures after a SEED_VERSION bump (wine attrs, etc.)
 pnpm db:verify     # mutate → clear cache → reload smoke
 ```
 
@@ -83,7 +84,8 @@ npx wrangler login
 export CLOUDFLARE_ACCOUNT_ID=b4cf2419d2ee94871ee3092b6ba639b2
 
 # deploy (builds + wrangler deploy). workers.dev URLs are public unless Access is set.
-pnpm deploy
+# Use `pnpm run deploy` or `pnpm cf:deploy` — bare `pnpm deploy` is a pnpm workspace command.
+pnpm run deploy
 ```
 
 Optional Layerbase secrets (names only; never commit values):
@@ -95,7 +97,7 @@ printf '%s' "$BETTER_AUTH_URL" | npx wrangler secret put BETTER_AUTH_URL
 # then set DEMO_MODE=false in wrangler.jsonc vars (or dashboard) for persistence
 ```
 
-Default `wrangler.jsonc` ships `DEMO_MODE=true` for a safe public test posture.
+`wrangler.jsonc` ships `DEMO_MODE=false` / `NUXT_PUBLIC_DEMO_MODE=false` so Workers use Layerbase. Requires secrets below.
 
 ## Scripts
 
@@ -106,7 +108,13 @@ Default `wrangler.jsonc` ships `DEMO_MODE=true` for a safe public test posture.
 | `pnpm preview` | Cloudflare Workers local preview (`build` + `wrangler dev`) |
 | `pnpm deploy` | Build + deploy to Cloudflare Workers |
 | `pnpm cf-typegen` | Generate Wrangler binding types |
-| `pnpm test` | Domain unit tests |
+| `pnpm test` | Unit + API tests (starts local admin server for API) |
+| `pnpm test:unit` | Domain unit tests |
+| `pnpm test:api` | HTTP tests against `/api/*` |
+| `pnpm test:layerbase` | Layerbase durability (`REQUIRE_LAYERBASE=true`; 0 skips) |
+| `pnpm test:ui` | Vitest + `@nuxt/test-utils` + happy-dom screen tests (close gate; Playwright is not used) |
+| `pnpm test:e2e` | Alias of `pnpm test:ui` |
+| `pnpm test:worker` | Worker preview health (`WORKER_BASE_URL`, default `:8787`) |
 | `pnpm db:generate` | Drizzle migration files |
 | `pnpm db:push` | Full drizzle-kit push (may prompt on Auth tables) |
 | `pnpm db:push:erp` | Additive ERP-only schema (recommended) |

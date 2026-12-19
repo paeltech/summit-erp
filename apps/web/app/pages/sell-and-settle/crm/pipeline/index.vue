@@ -13,6 +13,10 @@ const { data, pending, error, refresh: refreshData } = await useAsyncData(
   { watch: [queryParams] },
 )
 const view = ref<'board' | 'list'>('board')
+
+async function onOpportunityAction(row: Record<string, unknown>, action: string) {
+  if (action === 'convert' || action === 'open') await navigateTo(`/sell-and-settle/crm/pipeline/${row.id}`)
+}
 const boardStages = ['Qualify', 'Proposal', 'Negotiation']
 </script>
 
@@ -76,13 +80,26 @@ const boardStages = ['Qualify', 'Proposal', 'Negotiation']
         v-else
         :columns="[
           { key: 'name', label: 'Opportunity' },
+          { key: 'date', label: 'Date' },
           { key: 'account', label: 'Account' },
           { key: 'stage', label: 'Stage' },
           { key: 'amount', label: 'Amount (TZS)' },
+          { key: 'actions', label: 'Actions', sortable: false, searchable: false },
         ]"
         :rows="data.opportunities.map((o) => ({ ...o, amount: o.amount.toLocaleString() }))"
-        :row-link="(row) => (row.accountId ? `/sell-and-settle/crm/accounts/${row.accountId}` : '/sell-and-settle/crm/pipeline')"
-      />
+        :row-link="(row) => `/sell-and-settle/crm/pipeline/${row.id}`"
+      >
+        <template #cell-actions="{ row }">
+          <DomainRowActions
+            :row-id="String(row.id)"
+            :actions="[
+              { id: 'convert', label: 'Convert to order', permission: 'crm.write', hidden: String(row.stage) !== 'Won' && String(row.status) !== 'Won' },
+              { id: 'open', label: 'Open opportunity' },
+            ]"
+            @select="onOpportunityAction(row, $event)"
+          />
+        </template>
+      </DomainDataTable>
     </template>
   </div>
 </template>

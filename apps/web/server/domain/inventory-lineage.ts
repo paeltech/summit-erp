@@ -21,6 +21,7 @@ export type FinishedStockRow = {
   available: number
   reserved: number
   physical: number
+  uom: string
   materialsSummary: string
   materialCount: number
   href: string
@@ -32,6 +33,7 @@ export type MaterialStockRow = {
   product: string
   itemType: string
   uom: string
+  measure?: string
   lots: number
   physical: number
   available: number
@@ -130,6 +132,7 @@ export function aggregateFinishedStock(store: ErpStore, lots: FinishedLot[]): Fi
       available: productLots.reduce((s, l) => s + l.quantities.available, 0),
       reserved: productLots.reduce((s, l) => s + l.quantities.reserved, 0),
       physical: productLots.reduce((s, l) => s + l.quantities.physical, 0),
+      uom: meta.uom,
       materialsSummary: summarizeMaterials(materials),
       materialCount: materials.length,
       href: `/make-and-trace/inventory/products/${productId}`,
@@ -193,5 +196,5 @@ export function aggregateMaterialStock(store: ErpStore, lots: IncomingLot[]): Ma
 function inferUom(store: ErpStore, productId: string, lot: IncomingLot): string {
   const p = store.products.find((x) => x.id === productId)
   if (p?.uom) return p.uom
-  return lot.litres && Number.isFinite(lot.litres) ? 'L' : 'ea'
+  return ''
 }

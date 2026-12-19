@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
   if (plannedQty == null) {
     throw createError({ statusCode: 400, statusMessage: 'plannedQty is required' })
   }
-  const uom = po.uom || product?.uom || 'L'
+  const uom = po.uom || product?.uom || ''
 
   const trip = {
     id: newId('TRP'),

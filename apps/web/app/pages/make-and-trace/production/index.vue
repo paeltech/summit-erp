@@ -9,6 +9,11 @@ const { data, pending, error, refresh } = await useAsyncData(
   { watch: [queryParams] },
 )
 
+async function onWorkOrderAction(row: Record<string, unknown>, action: string) {
+  if (action === 'execute') await navigateTo('/make-and-trace/production/execute')
+  if (action === 'open') await navigateTo(String(row.href))
+}
+
 const decisions = computed(() => {
   const rows = (data.value?.workOrders || [])
     .filter((w) => !['Closed', 'Complete', 'Completed'].includes(String(w.status)))
@@ -112,15 +117,27 @@ const statusMix = computed(() => {
         <DomainDataTable
           :columns="[
             { key: 'id', label: 'Work order' },
+            { key: 'date', label: 'Date' },
             { key: 'product', label: 'Primary product' },
             { key: 'targetLitres', label: 'Target (L)' },
             { key: 'status', label: 'Status' },
+            { key: 'actions', label: 'Actions', sortable: false, searchable: false },
           ]"
           :rows="data.workOrders"
           :row-link="(row) => String(row.href)"
         >
           <template #cell-status="{ row }">
             <DomainStatusBadge :value="String(row.status)" />
+          </template>
+          <template #cell-actions="{ row }">
+            <DomainRowActions
+              :row-id="String(row.id)"
+              :actions="[
+                { id: 'execute', label: 'Execute', permission: 'production.execute', hidden: ['Closed', 'Complete', 'Completed', 'Draft'].includes(String(row.status)) },
+                { id: 'open', label: 'Open work order' },
+              ]"
+              @select="onWorkOrderAction(row, $event)"
+            />
           </template>
         </DomainDataTable>
       </DomainRecordBrowse>

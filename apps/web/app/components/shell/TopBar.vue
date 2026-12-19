@@ -7,6 +7,8 @@ const active = ref(0)
 const inputEl = ref<HTMLInputElement | null>(null)
 const router = useRouter()
 const { count: alertCount } = useNotifications()
+const { user } = useSession()
+const showCloseDay = computed(() => Boolean(user.value) && user.value?.role !== 'cms_editor')
 
 const catalog = buildCommandIndex()
 const filtered = computed(() => filterCommandEntries(catalog, query.value))
@@ -68,6 +70,9 @@ watch(open, (v) => {
     <div class="flex shrink-0 items-center gap-2.5 text-[13px] text-muted">
       <ShellGlobalFilters />
       <span class="hidden tabular-nums lg:inline">{{ new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }}</span>
+      <NuxtLink v-if="showCloseDay" to="/day-close">
+        <UiButton data-testid="header-close-day" size="sm">Close day</UiButton>
+      </NuxtLink>
       <NuxtLink
         to="/run-and-improve/analytics/actions"
         class="inline-flex h-8 items-center rounded-md border border-border bg-shell px-2.5 text-xs font-semibold text-ink transition hover:border-brand-gold/40"

@@ -3,7 +3,8 @@ const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const lotId = ref('IL-2610-018')
 const scope = ref('')
-const data = await api('/api/traceability', { query: { q: lotId.value } })
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/traceability', { query: { ...queryParams.value, q: lotId.value } })
 </script>
 
 <template>

@@ -4,7 +4,8 @@ definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await api('/api/admin')
+const { queryParams } = useWorkspaceFilters('home')
+const data = await api('/api/admin', { query: queryParams.value })
 </script>
 
 <template>

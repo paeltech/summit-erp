@@ -7,8 +7,10 @@ import {
   matchesAccount,
   matchesSearch,
   matchesStatus,
+  inRange,
   parseDashboardFilters,
 } from '../../domain/filters'
+import { salesOrderDate, shipmentDate } from '../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -25,12 +27,14 @@ export default defineEventHandler(async (event) => {
     .filter((so) => matchesAccount(store.accounts.find((a) => a.id === so.accountId), filters))
     .filter((so) => matchesStatus(so.status, filters.status))
     .filter((so) => matchesSearch([so.id, so.status, accountName(so.accountId)], filters.q))
+    .filter((so) => inRange(salesOrderDate(store, so.id), filters.range))
 
   const orderIds = new Set(salesOrders.map((s) => s.id))
   const shipments = store.shipments
     .filter((sh) => orderIds.has(sh.salesOrderId) || (filters.region === 'all' && filters.accountType === 'all'))
     .filter((sh) => matchesStatus(sh.status, filters.status))
     .filter((sh) => matchesSearch([sh.id, sh.status], filters.q))
+    .filter((sh) => inRange(shipmentDate(store, sh.id), filters.range))
 
   const availableLots = store.finishedLots.filter(
     (l) => l.qcStatus === 'Released' && l.quantities.available > 0,
@@ -64,10 +68,12 @@ export default defineEventHandler(async (event) => {
     statusChart: fulfillmentMix(scoped),
     salesOrders: salesOrders.map((so) => ({
       ...so,
+      date: salesOrderDate(store, so.id),
       account: accountName(so.accountId),
     })),
     shipments: shipments.map((sh) => ({
       ...sh,
+      date: shipmentDate(store, sh.id),
       account: accountName(store.salesOrders.find((s) => s.id === sh.salesOrderId)?.accountId || ''),
     })),
     availableLots,

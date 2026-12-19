@@ -21,6 +21,7 @@ import {
   Inbox,
   Package,
   Search,
+  Newspaper,
   Settings,
   ShoppingCart,
   TrendingUp,
@@ -54,6 +55,7 @@ withDefaults(
   <HardHat v-else-if="name === 'workforce'" :class="$props.class" aria-hidden="true" />
   <BarChart3 v-else-if="name === 'analytics' || name === 'chart'" :class="$props.class" aria-hidden="true" />
   <Settings v-else-if="name === 'admin'" :class="$props.class" aria-hidden="true" />
+  <Newspaper v-else-if="name === 'cms'" :class="$props.class" aria-hidden="true" />
   <AlertTriangle v-else-if="name === 'alert'" :class="$props.class" aria-hidden="true" />
   <CheckCircle2 v-else-if="name === 'check'" :class="$props.class" aria-hidden="true" />
   <TrendingUp v-else-if="name === 'trending'" :class="$props.class" aria-hidden="true" />

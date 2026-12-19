@@ -32,7 +32,7 @@ function formatAmount(amount: number) {
         <NuxtLink
           v-for="opp in byStage(stage)"
           :key="opp.id"
-          :to="opp.accountId ? `/sell-and-settle/crm/accounts/${opp.accountId}` : '/sell-and-settle/crm/pipeline'"
+          :to="`/sell-and-settle/crm/pipeline/${opp.id}`"
           class="block rounded-lg border border-border bg-card p-3 shadow-sm transition hover:border-brand-gold/40"
         >
           <p class="text-sm font-medium text-ink">{{ opp.name }}</p>

@@ -1,0 +1,121 @@
+:root {
+  --wine: #6b1d2a;
+  --wine-deep: #3f1018;
+  --cream: #f6efe6;
+  --ink: #241816;
+  --gold: #c4a46a;
+  --muted: #6d5a52;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+}
+
+a { color: var(--wine); text-decoration: none; }
+
+.site-shell {
+  min-height: 100vh;
+}
+
+.site-header, .site-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 8vw;
+  background: var(--wine-deep);
+  color: var(--cream);
+}
+
+.site-header a, .site-footer a { color: var(--cream); }
+
+.brand-mark {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.site-nav { display: flex; gap: 1.5rem; }
+
+.site-main { padding: 3rem 8vw 4rem; }
+
+.hero h1, .detail h1, .enquire h1 {
+  font-weight: 500;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  margin: 0 0 0.75rem;
+}
+
+.hero p, .lede { color: var(--muted); max-width: 38rem; }
+
+.wine-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.75rem;
+  margin-top: 2.5rem;
+}
+
+.wine-card {
+  background: white;
+  padding: 1.25rem;
+  border: 1px solid #eadfce;
+}
+
+.wine-card img, .detail img {
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+  background: #efe4d4;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.cta {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.7rem 1.1rem;
+  background: var(--wine);
+  color: white;
+}
+
+form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 32rem;
+  margin-top: 1.5rem;
+}
+
+label { display: grid; gap: 0.35rem; }
+
+input, textarea {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #d8c7b2;
+  background: white;
+  font: inherit;
+}
+
+button {
+  justify-self: start;
+  padding: 0.75rem 1.2rem;
+  border: 0;
+  background: var(--wine);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ack {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  background: white;
+  border-left: 4px solid var(--gold);
+}

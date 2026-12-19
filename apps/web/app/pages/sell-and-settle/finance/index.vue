@@ -12,6 +12,11 @@ const { data, pending, error, refresh } = await useAsyncData(
   { watch: [queryParams] },
 )
 
+async function onInvoiceAction(row: Record<string, unknown>, action: string) {
+  if (action === 'pay') await navigateTo(`/sell-and-settle/finance/payments?invoice=${row.id}`)
+  if (action === 'open') await navigateTo(`/sell-and-settle/finance/invoices/${row.id}`)
+}
+
 const decisions = computed(() =>
   (data.value?.invoices || [])
     .filter((i) => i.status === 'Overdue' || (i.balance > 0 && i.status !== 'Paid'))
@@ -108,20 +113,36 @@ const statusMix = computed(() => {
         <DomainDataTable
           :columns="[
             { key: 'id', label: 'Invoice' },
+            { key: 'date', label: 'Date' },
             { key: 'account', label: 'Account' },
             { key: 'amount', label: 'Amount' },
             { key: 'balance', label: 'Balance' },
             { key: 'status', label: 'Status' },
+            { key: 'actions', label: 'Actions', sortable: false, searchable: false },
           ]"
           :rows="data.invoices.map((i) => ({
             ...i,
             amount: i.amount.toLocaleString(),
-            balance: i.balance.toLocaleString(),
+            balanceLabel: i.balance.toLocaleString(),
+            balance: i.balance,
           }))"
           :row-link="(row) => `/sell-and-settle/finance/invoices/${row.id}`"
         >
+          <template #cell-balance="{ row }">
+            {{ row.balanceLabel }}
+          </template>
           <template #cell-status="{ row }">
             <DomainStatusBadge :value="String(row.status)" />
+          </template>
+          <template #cell-actions="{ row }">
+            <DomainRowActions
+              :row-id="String(row.id)"
+              :actions="[
+                { id: 'pay', label: 'Record payment', permission: 'finance.post', hidden: Number(row.balance) <= 0 },
+                { id: 'open', label: 'Open invoice' },
+              ]"
+              @select="onInvoiceAction(row, $event)"
+            />
           </template>
         </DomainDataTable>
       </DomainRecordBrowse>

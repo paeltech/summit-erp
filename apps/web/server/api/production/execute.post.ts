@@ -3,6 +3,7 @@ import { useStore, persistStore } from '../../domain/store'
 import { requireUser } from '../../utils/session'
 import { assertCan } from '../../domain/permissions'
 import { newId, postEvent } from '../../utils/posting'
+import { rejectIfOpsBlocked } from '../../utils/day-close-gate'
 
 const schema = z.object({
   workOrderId: z.string().min(1),
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
   assertCan(user.role, 'production.execute')
   const body = schema.parse(await readBody(event))
   const store = useStore()
+  rejectIfOpsBlocked(store, user, 'workOrder')
 
   const existingId = store.idempotency[body.idempotencyKey]
   if (existingId) {

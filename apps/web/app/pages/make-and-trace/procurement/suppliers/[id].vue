@@ -2,9 +2,21 @@
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/procurement', { query: queryParams.value })
 const supplier = computed(() => data.suppliers.find((s) => s.id === route.params.id))
-const orders = computed(() => data.purchaseOrders.filter((p) => p.supplierId === route.params.id))
+const orders = computed(() =>
+  data.purchaseOrders
+    .filter((p) => p.supplierId === route.params.id)
+    .map((row) =>
+      withMeasure({
+        ...row,
+        plannedQty: row.plannedQty ?? row.plannedLitres ?? 0,
+        date: row.date || row.createdAt || '',
+      }),
+    ),
+)
+const supplies = computed(() => supplier.value?.supplies || [])
 </script>
 
 <template>
@@ -24,11 +36,20 @@ const orders = computed(() => data.purchaseOrders.filter((p) => p.supplierId ===
         <p class="font-medium">{{ orders.length }}</p>
       </UiCard>
     </div>
+    <UiCard class="p-4">
+      <p class="text-xs text-muted">Supplies</p>
+      <ul v-if="supplies.length" class="mt-2 space-y-1 text-sm">
+        <li v-for="item in supplies" :key="item">{{ item }}</li>
+      </ul>
+      <p v-else class="mt-2 text-sm text-muted">No purchase history yet.</p>
+    </UiCard>
     <DomainDataTable
       :columns="[
         { key: 'id', label: 'PO' },
+        { key: 'date', label: 'Date' },
         { key: 'product', label: 'Product' },
-        { key: 'plannedLitres', label: 'Litres' },
+        { key: 'plannedQty', label: 'Quantity' },
+        { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },
       ]"
       :rows="orders"

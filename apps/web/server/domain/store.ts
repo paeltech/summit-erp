@@ -1,18 +1,214 @@
 import { loadErpStoreFromDb, saveErpStoreToDb, seedErpStoreToDb } from '../db/repository'
-import { isDemoMode } from '../utils/db'
+import { receiptDate } from './dates'
+import { productIdForTrip, resolveItemUom } from './measure'
+import { getDb, isDemoMode } from '../utils/db'
+import { createSeedRoles } from './roles'
 import { createSeedStore, SEED_VERSION } from './seed'
 import type { ErpStore } from './types'
 
 const g = globalThis as typeof globalThis & {
   __summitStore?: ErpStore
+  __summitPersistedStore?: ErpStore
   __summitSeedVersion?: string
   __summitStoreMode?: 'demo' | 'postgres'
   __summitStoreLoad?: Promise<ErpStore>
   __summitStoreDirty?: boolean
 }
 
+function snapshotStore(store: ErpStore): ErpStore {
+  return structuredClone(store)
+}
+
+function mergeMissingSeedAccess(store: ErpStore) {
+  const seed = createSeedStore()
+  let changed = false
+  for (const role of createSeedRoles()) {
+    const existing = store.roles.find((row) => row.id === role.id)
+    if (!existing) {
+      store.roles.push(role)
+      changed = true
+    } else if (role.system && role.id === 'hr') {
+      for (const permission of role.permissions) {
+        if (!existing.permissions.includes(permission)) {
+          existing.permissions.push(permission)
+          changed = true
+        }
+      }
+    }
+  }
+  store.hrJobs ||= []
+  store.hrLeaveRequests ||= []
+  store.hrAttendance ||= []
+  store.dayCloseTemplates ||= []
+  store.dayCloseSessions ||= []
+  if (!store.dayCloseTemplates.length) {
+    store.dayCloseTemplates.push(...seed.dayCloseTemplates)
+    changed = true
+  }
+  for (const template of seed.dayCloseTemplates) {
+    if (!store.dayCloseTemplates.some((row) => row.id === template.id)) {
+      store.dayCloseTemplates.push(template)
+      changed = true
+    }
+  }
+  if (!store.dayCloseSessions.length && seed.dayCloseSessions.length) {
+    store.dayCloseSessions.push(...seed.dayCloseSessions)
+    changed = true
+  }
+  for (const employee of seed.employees) {
+    const existing = store.employees.find((row) => row.id === employee.id)
+    if (!existing) {
+      store.employees.push(employee)
+      changed = true
+      continue
+    }
+    if (employee.linkedUserId && !existing.linkedUserId) {
+      existing.linkedUserId = employee.linkedUserId
+      existing.attendanceOnly = false
+      changed = true
+    }
+    if (employee.jobId && !existing.jobId) {
+      existing.jobId = employee.jobId
+      changed = true
+    }
+    if (employee.dayBoundary && !existing.dayBoundary) {
+      existing.dayBoundary = employee.dayBoundary
+      changed = true
+    }
+    if (employee.closesDays !== undefined && existing.closesDays === undefined) {
+      existing.closesDays = employee.closesDays
+      changed = true
+    }
+    if (employee.attendanceOnly !== undefined && existing.attendanceOnly === undefined) {
+      existing.attendanceOnly = employee.attendanceOnly
+      changed = true
+    }
+    if (employee.payroll && !existing.payroll) {
+      existing.payroll = employee.payroll
+      changed = true
+    }
+  }
+  if (!store.employees.some((row) => !row.linkedUserId && row.attendanceOnly)) {
+    const unlinked = seed.employees.find((row) => row.attendanceOnly && !row.linkedUserId)
+    if (unlinked && !store.employees.some((row) => row.id === unlinked.id)) {
+      store.employees.push(unlinked)
+      changed = true
+    } else {
+      const existingUnlinked = store.employees.find((row) => !row.linkedUserId)
+      if (existingUnlinked) {
+        existingUnlinked.attendanceOnly = true
+        existingUnlinked.closesDays = false
+        changed = true
+      }
+    }
+  }
+  for (const job of seed.hrJobs) {
+    if (!store.hrJobs.some((row) => row.id === job.id)) {
+      store.hrJobs.push(job)
+      changed = true
+    }
+  }
+  for (const leave of seed.hrLeaveRequests) {
+    if (!store.hrLeaveRequests.some((row) => row.id === leave.id)) {
+      store.hrLeaveRequests.push(leave)
+      changed = true
+    }
+  }
+  for (const attendance of seed.hrAttendance) {
+    if (!store.hrAttendance.some((row) => row.id === attendance.id)) {
+      store.hrAttendance.push(attendance)
+      changed = true
+    }
+  }
+  for (const user of seed.users) {
+    if (!store.users.some((row) => row.email.toLowerCase() === user.email.toLowerCase())) {
+      store.users.push(user)
+      changed = true
+    }
+  }
+  for (const lead of seed.leads.filter((row) => row.source === 'website')) {
+    if (!store.leads.some((row) => row.id === lead.id || row.email.toLowerCase() === lead.email.toLowerCase())) {
+      store.leads.push(lead)
+      changed = true
+    }
+  }
+  for (const product of store.products) {
+    if (product.uom) continue
+    const seeded = seed.products.find((row) => row.id === product.id)
+    if (seeded?.uom) {
+      product.uom = seeded.uom
+      changed = true
+    }
+  }
+  for (const row of store.requisitions) {
+    if (!row.uom) {
+      const uom = resolveItemUom(store, row.productId)
+      if (uom) {
+        row.uom = uom
+        changed = true
+      }
+    }
+    for (const line of row.lines || []) {
+      if (!line.uom) {
+        const uom = resolveItemUom(store, line.productId)
+        if (uom) {
+          line.uom = uom
+          changed = true
+        }
+      }
+    }
+  }
+  for (const row of store.purchaseOrders) {
+    if (!row.uom) {
+      const uom = resolveItemUom(store, row.productId)
+      if (uom) {
+        row.uom = uom
+        changed = true
+      }
+    }
+    for (const line of row.lines || []) {
+      if (!line.uom) {
+        const uom = resolveItemUom(store, line.productId)
+        if (uom) {
+          line.uom = uom
+          changed = true
+        }
+      }
+    }
+  }
+  for (const row of store.trips) {
+    if (!row.uom) {
+      const po = store.purchaseOrders.find((item) => item.id === row.purchaseOrderId)
+      const uom = resolveItemUom(store, po?.productId, po?.uom)
+      if (uom) {
+        row.uom = uom
+        changed = true
+      }
+    }
+  }
+  for (const row of store.receipts) {
+    if (!row.uom) {
+      const trip = store.trips.find((item) => item.id === row.tripId)
+      const uom = resolveItemUom(store, productIdForTrip(store, row.tripId), trip?.uom)
+      if (uom) {
+        row.uom = uom
+        changed = true
+      }
+    }
+    if (!row.postedAt) {
+      const postedAt = receiptDate(store, row)
+      if (postedAt) {
+        row.postedAt = postedAt
+        changed = true
+      }
+    }
+  }
+  return changed
+}
+
 function memorySeed(): ErpStore {
   g.__summitStore = createSeedStore()
+  g.__summitPersistedStore = undefined
   g.__summitSeedVersion = SEED_VERSION
   g.__summitStoreMode = 'demo'
   g.__summitStoreDirty = false
@@ -71,7 +267,10 @@ export async function ensureStore(): Promise<ErpStore> {
         const message = 'Failed to load ERP store from Layerbase'
         throw typeof ce === 'function' ? ce({ statusCode: 503, statusMessage: message }) : new Error(message)
       }
+      const merged = mergeMissingSeedAccess(loaded)
+      if (merged) await saveErpStoreToDb(loaded)
       g.__summitStore = loaded
+      g.__summitPersistedStore = snapshotStore(loaded)
       g.__summitSeedVersion = SEED_VERSION
       g.__summitStoreMode = 'postgres'
       g.__summitStoreDirty = false
@@ -84,14 +283,15 @@ export async function ensureStore(): Promise<ErpStore> {
   return g.__summitStoreLoad
 }
 
-/** Persist the cached store to Postgres in one transaction (no-op in demo mode). */
+/** Persist only changed rows to Postgres in one transaction (no-op in demo mode). */
 export async function persistStore(store: ErpStore = useStore()): Promise<void> {
   if (isDemoMode()) {
     g.__summitStoreDirty = false
     return
   }
-  await saveErpStoreToDb(store)
+  await saveErpStoreToDb(store, getDb(), g.__summitPersistedStore)
   g.__summitStore = store
+  g.__summitPersistedStore = snapshotStore(store)
   g.__summitSeedVersion = SEED_VERSION
   g.__summitStoreMode = 'postgres'
   g.__summitStoreDirty = false
@@ -110,6 +310,7 @@ export async function withStoreMutation<T>(
 /** Drop the in-process cache so the next ensureStore reloads from Postgres (tests / verification). */
 export function clearStoreCache() {
   g.__summitStore = undefined
+  g.__summitPersistedStore = undefined
   g.__summitSeedVersion = undefined
   g.__summitStoreMode = undefined
   g.__summitStoreLoad = undefined

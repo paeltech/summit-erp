@@ -15,6 +15,7 @@ export type SummitIconName =
   | 'workforce'
   | 'analytics'
   | 'admin'
+  | 'cms'
   | 'alert'
   | 'check'
   | 'trending'
@@ -37,8 +38,11 @@ export function iconForPath(path: string): SummitIconName {
   if (path.startsWith('/sell-and-settle/finance')) return 'finance'
   if (path.startsWith('/run-and-improve/maintenance')) return 'maintenance'
   if (path.startsWith('/run-and-improve/workforce')) return 'workforce'
+  if (path.startsWith('/run-and-improve/hr')) return 'workforce'
+  if (path.startsWith('/day-close')) return 'check'
   if (path.startsWith('/run-and-improve/analytics')) return 'analytics'
   if (path.startsWith('/admin')) return 'admin'
+  if (path.startsWith('/cms')) return 'cms'
   return 'chart'
 }
 

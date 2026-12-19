@@ -1,0 +1,23 @@
+{
+  "name": "summit-erp",
+  "private": true,
+  "packageManager": "pnpm@10.13.1",
+  "engines": {
+    "node": "^22.21.0 || ^24.11.0 || >=26.0.0",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "test": "pnpm --filter web test && pnpm --filter @summit/contracts test && pnpm --filter public-api test && pnpm --filter website test",
+    "test:unit": "pnpm --filter web test:unit",
+    "test:api": "pnpm --filter web test:api",
+    "test:layerbase": "pnpm --filter web test:layerbase",
+    "test:ui": "pnpm --filter web test:ui && pnpm --filter website test:ui",
+    "test:e2e": "pnpm --filter web test:ui",
+    "test:worker": "pnpm --filter web test:worker",
+    "preview:admin": "pnpm --filter web preview",
+    "dev:web": "pnpm --filter web dev",
+    "dev:public-api": "pnpm --filter public-api dev",
+    "dev:website": "pnpm --filter website dev",
+    "dev:public": "node scripts/dev-public.mjs"
+  }
+}

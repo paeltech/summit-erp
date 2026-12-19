@@ -3,7 +3,7 @@
  * Auth tables match the Layerbase Auth Server / Better Auth scaffold already on the DB
  * (includes admin-plugin columns). ERP tables cover every ErpStore aggregate.
  */
-import { pgTable, text, timestamp, jsonb, boolean, real } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, jsonb, boolean, real, integer, unique } from 'drizzle-orm/pg-core'
 import type {
   Account,
   ActionItem,
@@ -12,8 +12,14 @@ import type {
   AttendanceException,
   Campaign,
   Contact,
+  DayCloseLine,
+  DayCloseSession,
+  DayCloseTemplate,
   Employee,
   Facility,
+  HrAttendance,
+  HrJob,
+  HrLeaveRequest,
   FinishedLot,
   GoodsReceipt,
   IncomingLot,
@@ -326,6 +332,93 @@ export const crmAccounts = pgTable('crm_accounts', {
   creditLimit: real('credit_limit').notNull(),
   terms: text('terms').notNull(),
   status: text('status').notNull(),
+})
+
+export const cmsProductContent = pgTable('cms_product_content', {
+  id: text('id').primaryKey(),
+  productId: text('product_id').notNull(),
+  marketingDescription: text('marketing_description').notNull().default(''),
+  tastingNotes: text('tasting_notes').notNull().default(''),
+  foodPairing: text('food_pairing').notNull().default(''),
+  servingRecommendations: text('serving_recommendations').notNull().default(''),
+  seoTitle: text('seo_title').notNull().default(''),
+  seoDescription: text('seo_description').notNull().default(''),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: text('updated_by').notNull().default(''),
+})
+
+export const cmsProductMedia = pgTable('cms_product_media', {
+  id: text('id').primaryKey(),
+  productId: text('product_id').notNull(),
+  r2Key: text('r2_key').notNull(),
+  url: text('url').notNull(),
+  alt: text('alt').notNull().default(''),
+  sortOrder: integer('sort_order').notNull().default(0),
+  approved: boolean('approved').notNull().default(false),
+})
+
+export const cmsPublishState = pgTable('cms_publish_state', {
+  productId: text('product_id').primaryKey(),
+  status: text('status').notNull().default('draft'),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  publishedBy: text('published_by'),
+  publishVersion: integer('publish_version').notNull().default(0),
+  snapshotId: text('snapshot_id'),
+})
+
+export const cmsPublishedSnapshots = pgTable('cms_published_snapshots', {
+  id: text('id').primaryKey(),
+  productId: text('product_id').notNull(),
+  publishVersion: integer('publish_version').notNull(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
+  publishedBy: text('published_by').notNull().default(''),
+  status: text('status').notNull().default('published'),
+})
+
+export const erpHrJobs = pgTable('erp_hr_jobs', {
+  id: text('id').primaryKey(),
+  data: jsonb('data').$type<HrJob>().notNull(),
+})
+
+export const erpHrLeave = pgTable('erp_hr_leave', {
+  id: text('id').primaryKey(),
+  data: jsonb('data').$type<HrLeaveRequest>().notNull(),
+})
+
+export const erpHrAttendance = pgTable('erp_hr_attendance', {
+  id: text('id').primaryKey(),
+  data: jsonb('data').$type<HrAttendance>().notNull(),
+})
+
+export const erpDayCloseTemplates = pgTable('erp_day_close_templates', {
+  id: text('id').primaryKey(),
+  data: jsonb('data').$type<DayCloseTemplate>().notNull(),
+})
+
+export const opsDaySessions = pgTable(
+  'ops_day_sessions',
+  {
+    id: text('id').primaryKey(),
+    employeeId: text('employee_id').notNull(),
+    closeUnitKey: text('close_unit_key').notNull(),
+    data: jsonb('data').$type<DayCloseSession>().notNull(),
+  },
+  (table) => [unique('ops_day_sessions_employee_unit').on(table.employeeId, table.closeUnitKey)],
+)
+
+export const opsDaySessionLines = pgTable('ops_day_session_lines', {
+  id: text('id').primaryKey(),
+  sessionId: text('session_id').notNull(),
+  data: jsonb('data').$type<DayCloseLine>().notNull(),
+})
+
+export const crmEnquiryIntake = pgTable('crm_enquiry_intake', {
+  id: text('id').primaryKey(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  source: text('source').notNull().default('website'),
+  leadId: text('lead_id'),
 })
 
 export const ERP_SEED_META_KEY = 'seed_version'

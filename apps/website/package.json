@@ -1,0 +1,27 @@
+{
+  "name": "website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev --port 3001",
+    "preview": "pnpm run build && wrangler dev --port 3001",
+    "postinstall": "nuxt prepare",
+    "test": "vitest run && pnpm test:ui",
+    "test:unit": "vitest run",
+    "test:ui": "vitest run --config vitest.ui.config.ts"
+  },
+  "dependencies": {
+    "@summit/contracts": "workspace:*",
+    "nuxt": "^4.6.4",
+    "vue": "^3.5.45",
+    "vue-router": "^5.4.0"
+  },
+  "devDependencies": {
+    "@nuxt/test-utils": "^4.4.0",
+    "@vue/test-utils": "^2.5.1",
+    "happy-dom": "^21.0.4",
+    "vitest": "^5.1.0",
+    "wrangler": "^4.170.0"
+  }
+}

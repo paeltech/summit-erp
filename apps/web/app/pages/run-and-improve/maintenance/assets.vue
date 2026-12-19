@@ -13,11 +13,18 @@ const { data, pending, error, refresh: refreshData } = await useAsyncData(
   { watch: [queryParams] },
 )
 
+const crud = ref<{ openEdit: (row: Record<string, unknown>) => void; remove: (row: Record<string, unknown>) => Promise<void> } | null>(null)
+
 const assetFields = [
   { key: 'name', label: 'Name', type: 'text' as const, required: true },
   { key: 'location', label: 'Location', type: 'text' as const },
   { key: 'status', label: 'Status', type: 'text' as const },
 ]
+
+async function onAssetAction(row: Record<string, unknown>, action: string) {
+  if (action === 'edit') crud.value?.openEdit(row)
+  if (action === 'delete') await crud.value?.remove(row)
+}
 </script>
 
 <template>
@@ -39,6 +46,7 @@ const assetFields = [
         />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refreshData()">Refresh</UiButton>
         <DomainEntityCrudPanel
+          ref="crud"
           resource="assets"
           label="Asset"
           :fields="assetFields"
@@ -56,11 +64,22 @@ const assetFields = [
         { key: 'name', label: 'Asset' },
         { key: 'location', label: 'Location' },
         { key: 'status', label: 'Status' },
+        { key: 'actions', label: 'Actions', sortable: false, searchable: false },
       ]"
       :rows="data.assets"
     >
       <template #cell-status="{ row }">
         <DomainStatusBadge :value="String(row.status)" />
+      </template>
+      <template #cell-actions="{ row }">
+        <DomainRowActions
+          :row-id="String(row.id)"
+          :actions="[
+            { id: 'edit', label: 'Edit', permission: 'maintenance.write' },
+            { id: 'delete', label: 'Delete', permission: 'maintenance.write', danger: true },
+          ]"
+          @select="onAssetAction(row, $event)"
+        />
       </template>
     </DomainDataTable>
   </div>

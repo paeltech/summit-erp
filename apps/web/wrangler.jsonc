@@ -10,8 +10,16 @@
       "enabled": true
     }
   },
-  // Public workers.dev URL is a test/demo surface unless Access is configured.
+  // Public workers.dev URL unless Access is configured. Layerbase persistence.
   "vars": {
-    "DEMO_MODE": "true"
-  }
+    "DEMO_MODE": "false",
+    // Ensures Nuxt public runtimeConfig matches server DEMO_MODE at runtime.
+    "NUXT_PUBLIC_DEMO_MODE": "false"
+  },
+  "r2_buckets": [
+    {
+      "binding": "CMS_MEDIA",
+      "bucket_name": "summit-cms-media"
+    }
+  ]
 }

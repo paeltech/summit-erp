@@ -5,10 +5,11 @@ const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
 
+const { queryParams } = useWorkspaceFilters('home')
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let data: any = null
 try {
-  data = await api('/api/admin')
+  data = await api('/api/admin', { query: queryParams.value })
 } catch {
   data = null
 }

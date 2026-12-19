@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/production')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/production', { query: queryParams.value })
 const selectedId = ref(data.definitions[0]?.id || '')
 const selected = computed(() => data.definitions.find((d) => d.id === selectedId.value) || data.definitions[0])
 </script>

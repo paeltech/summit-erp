@@ -5,8 +5,10 @@ import {
   facilityInScope,
   matchesSearch,
   matchesStatus,
+  inRange,
   parseDashboardFilters,
 } from '../../domain/filters'
+import { maintenanceDate } from '../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -28,7 +30,7 @@ export default defineEventHandler(async (event) => {
     .filter((w) => matchesSearch([w.title, w.assetId, w.id], filters.q))
     .filter((w) => {
       if (filters.department !== 'all' && filters.department !== 'Maintenance') return false
-      return true
+      return inRange(maintenanceDate(store, w.id), filters.range)
     })
 
   return {
@@ -43,6 +45,7 @@ export default defineEventHandler(async (event) => {
     workOrders: workOrders.map((wo) => ({
       ...wo,
       asset: store.assets.find((a) => a.id === wo.assetId)?.name || wo.assetId,
+      date: maintenanceDate(store, wo.id),
     })),
   }
 })

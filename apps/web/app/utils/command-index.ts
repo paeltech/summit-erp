@@ -68,7 +68,7 @@ export function buildCommandIndex(): CommandEntry[] {
     {
       id: 'act-receive',
       label: 'Receive delivery',
-      path: '/make-and-trace/procurement/receive',
+      path: '/make-and-trace/procurement/trips',
       group: 'Suggested actions',
       keywords: 'grn receive inbound weighbridge',
       kind: 'action',

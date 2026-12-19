@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
   const po = store.purchaseOrders.find((p) => p.id === trip.purchaseOrderId)
   if (!po) throw createError({ statusCode: 400, statusMessage: 'Purchase order missing' })
   const product = store.products.find((p) => p.id === po.productId)
-  const uom = trip.uom || po.uom || product?.uom || 'L'
+  const uom = trip.uom || po.uom || product?.uom || ''
 
   const dispatched = body.dispatchedQty ?? body.dispatchedLitres
   const measured = body.measuredQty ?? body.measuredLitres

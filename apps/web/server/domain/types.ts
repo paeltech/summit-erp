@@ -1,7 +1,7 @@
 /** Role id — seeded defaults plus admin-created custom roles. */
 export type Role = string
 
-export type PermissionGroup = 'make' | 'sell' | 'run' | 'admin'
+export type PermissionGroup = 'make' | 'sell' | 'run' | 'admin' | 'cms'
 
 export type PermissionDef = {
   id: string
@@ -133,6 +133,12 @@ export type Product = {
   unitCost?: number
   fillMl?: number
   bottlesPerCase?: number
+  /** Wine brand. Required for bottled wine finished goods. */
+  brand?: string
+  vintage?: string
+  origin?: string
+  /** Alcohol by volume, percent. Required for bottled wine finished goods. */
+  abv?: number
   /** Retail / SKU barcode value (symbology from tenant labeling config). */
   barcode?: string
   version: number
@@ -377,6 +383,8 @@ export type Opportunity = {
   expectedClose: string
   ownerId: string
   status: string
+  /** Set only by Convert to order. Seed OPP-006 may already have historical sales orders. */
+  convertedSalesOrderId?: string
 }
 
 export type Activity = {
@@ -440,11 +448,95 @@ export type MaintenanceWo = {
   priority: string
 }
 
+export type DayBoundary = {
+  kind: 'calendar' | 'shift'
+  timezone: string
+  shiftId?: string
+}
+
+export type EmployeePayroll = {
+  nationalId?: string
+  bankAccount?: string
+  salary?: number
+}
+
 export type Employee = {
   id: string
   name: string
   department: string
   shift: string
+  jobId?: string
+  linkedUserId?: string
+  attendanceOnly?: boolean
+  closesDays?: boolean
+  dayBoundary?: DayBoundary
+  payroll?: EmployeePayroll
+}
+
+export type HrJob = {
+  id: string
+  title: string
+  defaultRoleId: string
+  dayCloseTemplateId: string
+}
+
+export type HrLeaveRequest = {
+  id: string
+  employeeId: string
+  from: string
+  to: string
+  reason: string
+  status: 'requested' | 'approved' | 'rejected' | 'cancelled'
+}
+
+export type HrAttendance = {
+  id: string
+  employeeId: string
+  date: string
+  kind: 'punch' | 'roster'
+  clockIn?: string
+  clockOut?: string
+  shift?: string
+}
+
+export type DayCloseTemplate = {
+  id: string
+  name: string
+  department: string
+  lines: Array<{ key: string; label: string }>
+}
+
+export type DayCloseSessionStatus = 'open' | 'in_progress' | 'submitted' | 'returned' | 'closed' | 'waived'
+
+export type DayCloseLine = {
+  id: string
+  sessionId: string
+  key: string
+  label: string
+  sourceType: 'workOrder' | 'pick' | 'qc' | 'roster' | 'template'
+  sourceId: string
+  expectedQty: number
+  actualQty: number
+  uom?: string
+  expectedAdjustReason?: string
+  note?: string
+}
+
+export type DayCloseSession = {
+  id: string
+  employeeId: string
+  userId: string
+  templateId?: string
+  closeUnitKey: string
+  closeUnitKind: 'calendar' | 'shift'
+  timezone: string
+  shiftId?: string
+  status: DayCloseSessionStatus
+  reviewedBy?: string
+  openedAt: string
+  submittedAt?: string
+  closedAt?: string
+  lines: DayCloseLine[]
 }
 
 export type AttendanceException = {
@@ -505,6 +597,11 @@ export type ErpStore = {
   maintenanceWos: MaintenanceWo[]
   employees: Employee[]
   attendanceExceptions: AttendanceException[]
+  hrJobs: HrJob[]
+  hrLeaveRequests: HrLeaveRequest[]
+  hrAttendance: HrAttendance[]
+  dayCloseTemplates: DayCloseTemplate[]
+  dayCloseSessions: DayCloseSession[]
   actions: ActionItem[]
   metrics: MetricDefinition[]
   journal: JournalEvent[]

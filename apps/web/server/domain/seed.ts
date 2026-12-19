@@ -5,7 +5,7 @@ import { enrichSeedStore } from './seed-enrichment'
 import type { ErpStore, Product, QuantityAxes, UnitLabel } from './types'
 
 /** Demo seed version — bump when fixtures change; store reset recreates from this. */
-export const SEED_VERSION = '2026-12-01-fg-materials-v1'
+export const SEED_VERSION = '2026-12-19-cms-hr-dayclose-v2'
 
 const FAC = 'fac-moshi'
 const day = (offset: number, hour = 10) => {
@@ -62,9 +62,9 @@ export function createSeedStore(): ErpStore {
   const config = createDefaultConfig()
   const products = applyProductBarcodes(
     [
-      { id: 'p-red', sku: 'SW-RED-750', name: 'Summit Reserve Wine – Red Blend', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 4200, fillMl: 750, bottlesPerCase: 12, version: 1, status: 'approved' },
-      { id: 'p-white', sku: 'SW-WHT-750', name: 'Summit White Joy', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 3800, fillMl: 750, bottlesPerCase: 12, version: 1, status: 'approved' },
-      { id: 'p-noir', sku: 'SW-NOIR-330', name: 'Summit Noir Forté', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 5100, fillMl: 330, bottlesPerCase: 24, version: 1, status: 'draft' },
+      { id: 'p-red', sku: 'SW-RED-750', name: 'Summit Reserve Wine – Red Blend', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 4200, fillMl: 750, bottlesPerCase: 12, brand: 'Summit Reserve Wine', vintage: '2024', origin: 'Tanzania', abv: 13.5, version: 1, status: 'approved' },
+      { id: 'p-white', sku: 'SW-WHT-750', name: 'Summit White Joy', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 3800, fillMl: 750, bottlesPerCase: 12, brand: 'Summit White Joy', vintage: '2025', origin: 'Tanzania', abv: 12.0, version: 1, status: 'approved' },
+      { id: 'p-noir', sku: 'SW-NOIR-330', name: 'Summit Noir Forté', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 5100, fillMl: 330, bottlesPerCase: 24, brand: 'Summit Noir Forté', vintage: '2023', origin: 'Tanzania', abv: 14.5, version: 1, status: 'draft' },
       { id: 'p-juice', sku: 'SJ-MANGO-500', name: 'Summit Mango Juice', family: 'juice', itemType: 'finished_good', uom: 'L', unitCost: 2200, fillMl: 500, bottlesPerCase: 12, version: 1, status: 'approved' },
       { id: 'p-csd', sku: 'SC-COLA-330', name: 'Summit Cola CSD', family: 'csd', itemType: 'finished_good', uom: 'L', unitCost: 1800, fillMl: 330, bottlesPerCase: 24, version: 1, status: 'approved' },
       { id: 'p-lees', sku: 'BY-LEES-SLURRY', name: 'Lees slurry (by-product)', family: 'wine', itemType: 'finished_good', uom: 'L', unitCost: 200, version: 1, status: 'approved' },
@@ -100,6 +100,7 @@ export function createSeedStore(): ErpStore {
       { id: 'u-fin', email: 'finance@summit.local', name: 'Hassan Omar', role: 'finance', facilityId: FAC, password: 'summit123' },
       { id: 'u-hr', email: 'hr@summit.local', name: 'Joyce Mushi', role: 'hr', facilityId: FAC, password: 'summit123' },
       { id: 'u-maint', email: 'maintenance@summit.local', name: 'Frank Mollel', role: 'maintenance', facilityId: FAC, password: 'summit123' },
+      { id: 'u-cms', email: 'cms@summit.local', name: 'CMS Editor', role: 'cms_editor', facilityId: FAC, password: 'summit123' },
     ],
     roles: createSeedRoles(),
     facilities: [
@@ -520,6 +521,7 @@ export function createSeedStore(): ErpStore {
       { id: 'LD-002', name: 'Ibrahim Saleh', company: 'Tanga Coastal Markets', email: 'ibrahim@tanga.tz', status: 'Qualified', ownerId: 'u-sales', source: 'Referral' },
       { id: 'LD-003', name: 'Helen Kaijage', company: 'Dodoma Civic Catering', email: 'helen@dcc.tz', status: 'Contacted', ownerId: 'u-sales', source: 'Cold outreach' },
       { id: 'LD-004', name: 'Michael Ole', company: 'Ngorongoro Camp Supply', email: 'michael@ncs.tz', status: 'New', ownerId: 'u-sales', source: 'Partner' },
+      { id: 'LD-WEB-1', name: 'Asha Mrema', company: 'Moshi Cellar Door', email: 'asha.mrema@example.com', status: 'New', ownerId: 'u-sales', source: 'website' },
     ],
     opportunities: [
       { id: 'OPP-001', accountId: 'ACC-001', name: 'Q4 Red Blend program', stage: 'Proposal', amount: 28000000, probability: 60, expectedClose: '2026-11-30', ownerId: 'u-sales', status: 'Open' },
@@ -624,16 +626,85 @@ export function createSeedStore(): ErpStore {
       { id: 'MWO-013', assetId: 'AST-LAB-01', title: 'Annual calibration', status: 'Completed', priority: 'Medium' },
     ],
     employees: [
-      { id: 'EMP-01', name: 'Juma Kileo', department: 'Warehouse', shift: 'Day A' },
-      { id: 'EMP-02', name: 'Rehema Kyara', department: 'Production', shift: 'Day A' },
-      { id: 'EMP-03', name: 'Daniel Tarimo', department: 'Quality', shift: 'Day B' },
-      { id: 'EMP-04', name: 'Lightness Shao', department: 'Warehouse', shift: 'Day A' },
-      { id: 'EMP-05', name: 'Frank Mollel', department: 'Maintenance', shift: 'Day A' },
-      { id: 'EMP-06', name: 'Baraka Kimaro', department: 'Logistics', shift: 'Day B' },
-      { id: 'EMP-07', name: 'Neema Shirima', department: 'Quality', shift: 'Day A' },
-      { id: 'EMP-08', name: 'Peter Mushi', department: 'Production', shift: 'Day A' },
-      { id: 'EMP-09', name: 'Grace Lyimo', department: 'Sales', shift: 'Flex' },
-      { id: 'EMP-10', name: 'Hassan Omar', department: 'Finance', shift: 'Day A' },
+      { id: 'EMP-01', name: 'Juma Kileo', department: 'Warehouse', shift: 'Day A', jobId: 'JOB-WH', linkedUserId: 'u-recv', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-02', name: 'Rehema Kyara', department: 'Production', shift: 'Day A', jobId: 'JOB-OP', linkedUserId: 'u-op', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'shift', timezone: 'Africa/Dar_es_Salaam', shiftId: 'Day A' } },
+      { id: 'EMP-03', name: 'Daniel Tarimo', department: 'Quality', shift: 'Day B', jobId: 'JOB-QC', linkedUserId: 'u-chem', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'shift', timezone: 'Africa/Dar_es_Salaam', shiftId: 'Day B' } },
+      { id: 'EMP-04', name: 'Lightness Shao', department: 'Warehouse', shift: 'Day A', jobId: 'JOB-WH', linkedUserId: 'u-wh', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-05', name: 'Frank Mollel', department: 'Maintenance', shift: 'Day A', jobId: 'JOB-MAINT', linkedUserId: 'u-maint', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-06', name: 'Baraka Kimaro', department: 'Logistics', shift: 'Day B', jobId: 'JOB-DISP', linkedUserId: 'u-disp', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'shift', timezone: 'Africa/Dar_es_Salaam', shiftId: 'Day B' } },
+      { id: 'EMP-07', name: 'Neema Shirima', department: 'Quality', shift: 'Day A', jobId: 'JOB-QC', linkedUserId: 'u-qc', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-08', name: 'Peter Mushi', department: 'Production', shift: 'Day A', jobId: 'JOB-PM', linkedUserId: 'u-prod', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-09', name: 'Grace Lyimo', department: 'Sales', shift: 'Flex', jobId: 'JOB-SALES', linkedUserId: 'u-sales', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-10', name: 'Hassan Omar', department: 'Finance', shift: 'Day A', jobId: 'JOB-FIN', linkedUserId: 'u-fin', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' }, payroll: { nationalId: 'TZ-EMP-10', bankAccount: '010010', salary: 2200000 } },
+      { id: 'EMP-11', name: 'Zainab Ally', department: 'Production', shift: 'Night A', jobId: 'JOB-OP', attendanceOnly: true, closesDays: false },
+      { id: 'EMP-12', name: 'Godfrey Mushi', department: 'Warehouse', shift: 'Night A', jobId: 'JOB-WH', attendanceOnly: true, closesDays: false },
+      { id: 'EMP-13', name: 'Amina Mwanga', department: 'Administration', shift: 'Day A', jobId: 'JOB-ADMIN', linkedUserId: 'u-admin', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-14', name: 'David Kimaro', department: 'Administration', shift: 'Day A', jobId: 'JOB-GM', linkedUserId: 'u-gm', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-15', name: 'Saraphina Mtei', department: 'Procurement', shift: 'Day A', jobId: 'JOB-PROC', linkedUserId: 'u-proc', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-16', name: 'Emmanuel Tarimo', department: 'Logistics', shift: 'Day A', jobId: 'JOB-LOG', linkedUserId: 'u-log', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-17', name: 'Joyce Mushi', department: 'Human Resources', shift: 'Day A', jobId: 'JOB-HR', linkedUserId: 'u-hr', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-18', name: 'CMS Editor', department: 'Marketing', shift: 'Day A', jobId: 'JOB-CMS', linkedUserId: 'u-cms', attendanceOnly: false, closesDays: false, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+    ],
+    hrJobs: [
+      { id: 'JOB-OP', title: 'Bottling operator', defaultRoleId: 'operator', dayCloseTemplateId: 'DCT-PROD' },
+      { id: 'JOB-WH', title: 'Warehouse clerk', defaultRoleId: 'warehouse', dayCloseTemplateId: 'DCT-WH' },
+      { id: 'JOB-QC', title: 'Quality chemist', defaultRoleId: 'chemist', dayCloseTemplateId: 'DCT-QC' },
+      { id: 'JOB-PM', title: 'Production manager', defaultRoleId: 'production_manager', dayCloseTemplateId: 'DCT-PROD' },
+      { id: 'JOB-SALES', title: 'Sales executive', defaultRoleId: 'sales', dayCloseTemplateId: 'DCT-SALES' },
+      { id: 'JOB-FIN', title: 'Finance officer', defaultRoleId: 'finance', dayCloseTemplateId: 'DCT-SALES' },
+      { id: 'JOB-MAINT', title: 'Maintenance technician', defaultRoleId: 'maintenance', dayCloseTemplateId: 'DCT-PROD' },
+      { id: 'JOB-DISP', title: 'Dispatch clerk', defaultRoleId: 'dispatch', dayCloseTemplateId: 'DCT-WH' },
+      { id: 'JOB-ADMIN', title: 'Plant administrator', defaultRoleId: 'admin', dayCloseTemplateId: 'DCT-PROD' },
+      { id: 'JOB-GM', title: 'General manager', defaultRoleId: 'gm', dayCloseTemplateId: 'DCT-PROD' },
+      { id: 'JOB-PROC', title: 'Procurement officer', defaultRoleId: 'procurement', dayCloseTemplateId: 'DCT-WH' },
+      { id: 'JOB-LOG', title: 'Logistics coordinator', defaultRoleId: 'logistics', dayCloseTemplateId: 'DCT-WH' },
+      { id: 'JOB-HR', title: 'HR officer', defaultRoleId: 'hr', dayCloseTemplateId: 'DCT-SALES' },
+      { id: 'JOB-CMS', title: 'CMS editor', defaultRoleId: 'cms_editor', dayCloseTemplateId: 'DCT-SALES' },
+    ],
+    hrLeaveRequests: [
+      { id: 'LV-SEED-1', employeeId: 'EMP-11', from: '2026-12-21', to: '2026-12-22', reason: 'Family', status: 'requested' },
+    ],
+    hrAttendance: [
+      { id: 'ATT-SEED-1', employeeId: 'EMP-11', date: '2026-12-18', kind: 'punch', clockIn: '07:01', clockOut: '16:00' },
+      { id: 'ATT-SEED-2', employeeId: 'EMP-02', date: '2026-12-19', kind: 'roster', shift: 'Day A', clockIn: '07:00' },
+      { id: 'ATT-SEED-3', employeeId: 'EMP-13', date: '2026-12-19', kind: 'roster', shift: 'Day A', clockIn: '08:00' },
+    ],
+    dayCloseTemplates: [
+      { id: 'DCT-PROD', name: 'Production close', department: 'Production', lines: [{ key: 'wo', label: 'Open work orders' }] },
+      { id: 'DCT-WH', name: 'Warehouse close', department: 'Warehouse', lines: [{ key: 'picks', label: 'Open picks' }] },
+      { id: 'DCT-QC', name: 'Quality close', department: 'Quality', lines: [{ key: 'holds', label: 'QC holds' }] },
+      { id: 'DCT-SALES', name: 'Sales close', department: 'Sales', lines: [{ key: 'orders', label: 'Open orders' }] },
+    ],
+    dayCloseSessions: [
+      {
+        id: 'DCS-SEED-1',
+        employeeId: 'EMP-02',
+        userId: 'u-op',
+        templateId: 'DCT-PROD',
+        closeUnitKey: 'Africa/Dar_es_Salaam:Day A:2026-12-19',
+        closeUnitKind: 'shift',
+        timezone: 'Africa/Dar_es_Salaam',
+        shiftId: 'Day A',
+        status: 'open',
+        openedAt: '2026-12-19T04:00:00.000Z',
+        lines: [
+          { id: 'LN-SEED-1', sessionId: 'DCS-SEED-1', key: 'wo:WO-2610-04', label: 'WO WO-2610-04 · Summit Reserve Wine – Red Blend · 3000 L · Released', sourceType: 'workOrder', sourceId: 'WO-2610-04', expectedQty: 3000, actualQty: 3000 },
+        ],
+      },
+      {
+        id: 'DCS-SEED-PRIOR',
+        employeeId: 'EMP-04',
+        userId: 'u-wh',
+        templateId: 'DCT-WH',
+        closeUnitKey: 'Africa/Dar_es_Salaam:2026-12-18',
+        closeUnitKind: 'calendar',
+        timezone: 'Africa/Dar_es_Salaam',
+        status: 'open',
+        openedAt: '2026-12-18T05:00:00.000Z',
+        lines: [
+          { id: 'LN-SEED-PRIOR', sessionId: 'DCS-SEED-PRIOR', key: 'pick:SHP-2610-03', label: 'Pick SHP-2610-03', sourceType: 'pick', sourceId: 'SHP-2610-03', expectedQty: 50, actualQty: 50 },
+        ],
+      },
     ],
     attendanceExceptions: [
       { id: 'ATT-X-01', employeeId: 'EMP-02', date: '2026-11-13', issue: 'Missing clock-out', status: 'Pending' },

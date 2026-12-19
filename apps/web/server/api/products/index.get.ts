@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
   const products = store.products
     .filter((p) => matchesFamily(store, p.id, filters.family))
     .filter((p) => matchesStatus(p.status, filters.status))
-    .filter((p) => matchesSearch([p.sku, p.name, p.barcode, p.id, p.family], filters.q))
+    .filter((p) => matchesSearch([p.sku, p.name, p.barcode, p.id, p.family, p.brand], filters.q))
 
   return {
     filters,

@@ -4,7 +4,8 @@ definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await api('/api/analytics')
+const { queryParams } = useWorkspaceFilters('run')
+const data = await api('/api/analytics', { query: queryParams.value })
 </script>
 
 <template>
@@ -13,8 +14,8 @@ const data = await api('/api/analytics')
     <DomainDataTable
       :columns="[
         { key: 'title', label: 'Action' },
-        { key: 'owner', label: 'Owner' },
         { key: 'dueAt', label: 'Due' },
+        { key: 'owner', label: 'Owner' },
         { key: 'status', label: 'Status' },
       ]"
       :rows="data.actions"

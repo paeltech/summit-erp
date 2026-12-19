@@ -1,0 +1,8 @@
+node_modules
+.nuxt
+.output
+.wrangler
+.env
+.env.*
+.dev.vars
+.dev.vars*

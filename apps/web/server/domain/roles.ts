@@ -25,9 +25,18 @@ export const PERMISSION_CATALOG: PermissionDef[] = [
   // Run & Improve
   { id: 'maintenance.write', label: 'Maintenance write', group: 'run', description: 'Assets and maintenance WOs' },
   { id: 'workforce.write', label: 'Workforce write', group: 'run', description: 'People and attendance' },
+  { id: 'hr.read', label: 'HR read', group: 'run', description: 'People, jobs, attendance, leave' },
+  { id: 'hr.write', label: 'HR write', group: 'run', description: 'Create and update HR records' },
+  { id: 'hr.leave.approve', label: 'HR leave approve', group: 'run', description: 'Approve or reject leave' },
+  { id: 'hr.payroll.read', label: 'HR payroll read', group: 'run', description: 'View payroll and PII' },
+  { id: 'hr.payroll.write', label: 'HR payroll write', group: 'run', description: 'Update payroll and PII' },
   { id: 'analytics.read', label: 'Analytics read', group: 'run', description: 'Dashboards, reports, actions' },
   // Admin
   { id: 'admin.*', label: 'Administration', group: 'admin', description: 'People, roles, config, audit' },
+  // CMS
+  { id: 'cms.read', label: 'CMS read', group: 'cms', description: 'View publishing workbench' },
+  { id: 'cms.write', label: 'CMS write', group: 'cms', description: 'Edit marketing content and media' },
+  { id: 'cms.publish', label: 'CMS publish', group: 'cms', description: 'Preview, publish, and unpublish snapshots' },
 ]
 
 export const PERMISSION_IDS = PERMISSION_CATALOG.map((p) => p.id)
@@ -177,7 +186,7 @@ export function createSeedRoles(): RoleDefinition[] {
       id: 'hr',
       label: 'Human Resources',
       description: 'Workforce administration.',
-      permissions: ['workforce.write'],
+      permissions: ['workforce.write', 'hr.read', 'hr.write', 'hr.leave.approve', 'hr.payroll.read', 'hr.payroll.write'],
       active: true,
       system: true,
     },
@@ -186,6 +195,14 @@ export function createSeedRoles(): RoleDefinition[] {
       label: 'Maintenance',
       description: 'Assets and maintenance work orders.',
       permissions: ['maintenance.write'],
+      active: true,
+      system: true,
+    },
+    {
+      id: 'cms_editor',
+      label: 'CMS Editor',
+      description: 'Marketing content and publishing only.',
+      permissions: ['cms.read', 'cms.write', 'cms.publish'],
       active: true,
       system: true,
     },

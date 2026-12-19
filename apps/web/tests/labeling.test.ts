@@ -16,6 +16,7 @@ describe('product labeling', () => {
     expect(store.config.labeling.barcodeEnabled).toBe(true)
     expect(store.products.every((p) => !!p.barcode)).toBe(true)
     expect(store.products.find((p) => p.id === 'p-red')?.barcode).toMatch(/^SUM-/)
+    expect(store.products.find((p) => p.id === 'p-red')?.sku).toBe('SW-RED-750')
   })
 
   it('seeds distinct bottle/pack/pallet QR labels per finished lot sample', () => {

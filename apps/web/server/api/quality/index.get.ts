@@ -8,8 +8,10 @@ import {
   matchesQc,
   matchesSearch,
   matchesStatus,
+  inRange,
   parseDashboardFilters,
 } from '../../domain/filters'
+import { finishedLotDate, incomingLotDate, inspectionDate } from '../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -34,13 +36,15 @@ export default defineEventHandler(async (event) => {
     (l) =>
       matchesFamily(store, l.productId, filters.family) &&
       matchesQc(l.qcStatus, filters.qcStatus) &&
-      matchesSearch([l.id, productName(l.productId)], filters.q),
+      matchesSearch([l.id, productName(l.productId)], filters.q) &&
+      inRange(incomingLotDate(store, l.id), filters.range),
   )
   const finished = store.finishedLots.filter(
     (l) =>
       matchesFamily(store, l.productId, filters.family) &&
       matchesQc(l.qcStatus, filters.qcStatus) &&
-      matchesSearch([l.id, productName(l.productId)], filters.q),
+      matchesSearch([l.id, productName(l.productId)], filters.q) &&
+      inRange(finishedLotDate(store, l.id), filters.range),
   )
   const lotIds = new Set([...incoming.map((l) => l.id), ...finished.map((l) => l.id)])
 
@@ -48,6 +52,7 @@ export default defineEventHandler(async (event) => {
     .filter((i) => lotIds.has(i.lotId) || filters.family === 'all')
     .filter((i) => matchesStatus(i.status, filters.status))
     .filter((i) => matchesSearch([i.id, i.lotId], filters.q))
+    .filter((i) => inRange(inspectionDate(store, i.id), filters.range))
 
   const pending = inspections.filter((i) => i.status === 'Pending')
   const holdLots =
@@ -73,6 +78,7 @@ export default defineEventHandler(async (event) => {
         qcStatus: lot?.qcStatus || '—',
         physical: lot?.quantities.physical ?? 0,
         href: `/make-and-trace/quality/inspections/${ins.id}`,
+        date: inspectionDate(store, ins.id),
       }
     }),
     inspections: inspections.map((ins) => {
@@ -81,6 +87,7 @@ export default defineEventHandler(async (event) => {
       return {
         ...ins,
         product: lot ? productName(lot.productId) : '—',
+        date: inspectionDate(store, ins.id),
         href: `/make-and-trace/quality/inspections/${ins.id}`,
       }
     }),
@@ -95,6 +102,6 @@ export default defineEventHandler(async (event) => {
         family: p.family,
         status: p.status,
       })),
-    capa: store.actions.filter((a) => a.metricId === 'qc-hold-count' || a.owner === 'Quality'),
+    capa: store.actions.filter((a) => (a.metricId === 'qc-hold-count' || a.owner === 'Quality') && inRange(a.dueAt, filters.range)),
   }
 })

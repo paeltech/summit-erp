@@ -50,6 +50,9 @@ const decisions = computed(() => {
   return rows.slice(0, 10)
 })
 
+const finishedStockRows = computed(() => (data.value?.finishedStock || []).map((row) => withMeasure(row)))
+const materialStockRows = computed(() => (data.value?.materialStock || []).map((row) => withMeasure(row)))
+
 const qcMix = computed(() => {
   const counts: Record<string, number> = {}
   for (const lot of [...(data.value?.stock || []), ...(data.value?.finishedLots || [])]) {
@@ -139,11 +142,12 @@ const qcMix = computed(() => {
             { key: 'sku', label: 'SKU' },
             { key: 'product', label: 'Finished good' },
             { key: 'lots', label: 'Lots' },
-            { key: 'available', label: 'Available' },
+            { key: 'available', label: 'Quantity' },
+            { key: 'measure', label: 'Measure' },
             { key: 'reserved', label: 'Reserved' },
             { key: 'materialsSummary', label: 'Produced from' },
           ]"
-          :rows="data.finishedStock || []"
+          :rows="finishedStockRows"
           :row-link="(row) => String(row.href)"
         />
       </section>
@@ -158,11 +162,11 @@ const qcMix = computed(() => {
             { key: 'sku', label: 'SKU' },
             { key: 'product', label: 'Material' },
             { key: 'itemType', label: 'Type' },
-            { key: 'available', label: 'Available' },
-            { key: 'uom', label: 'UoM' },
+            { key: 'available', label: 'Quantity' },
+            { key: 'measure', label: 'Measure' },
             { key: 'usedInFg', label: 'Used in FG' },
           ]"
-          :rows="data.materialStock || []"
+          :rows="materialStockRows"
         />
       </section>
 
@@ -184,6 +188,7 @@ const qcMix = computed(() => {
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'Lot' },
+              { key: 'date', label: 'Date' },
               { key: 'sku', label: 'SKU' },
               { key: 'available', label: 'Available' },
               { key: 'materialsSummary', label: 'Produced from' },

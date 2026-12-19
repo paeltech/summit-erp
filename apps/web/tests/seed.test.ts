@@ -32,7 +32,7 @@ describe('demo seed volume', () => {
 
   it('seeds enough records for chart-ready module overviews', () => {
     const store = useStore()
-    expect(SEED_VERSION).toMatch(/modern-ops|charts|fg-materials/)
+    expect(SEED_VERSION).toMatch(/modern-ops|charts|fg-materials|wine-attrs|cms/)
     expect(store.receipts.length).toBeGreaterThanOrEqual(25)
     expect(store.incomingLots.length).toBeGreaterThanOrEqual(25)
     expect(store.tanks.length).toBeGreaterThanOrEqual(4)
@@ -48,11 +48,43 @@ describe('demo seed volume', () => {
     expect(store.invoices.length).toBeGreaterThanOrEqual(10)
     expect(store.maintenanceWos.length).toBeGreaterThanOrEqual(8)
     expect(store.employees.length).toBeGreaterThanOrEqual(10)
+    const linkedLogins = [
+      'u-admin',
+      'u-recv',
+      'u-qc',
+      'u-prod',
+      'u-sales',
+      'u-fin',
+      'u-op',
+      'u-wh',
+    ]
+    for (const userId of linkedLogins) {
+      const employee = store.employees.find((row) => row.linkedUserId === userId)
+      expect(employee, `${userId} linked employee`).toBeTruthy()
+      expect(employee?.jobId, `${userId} job`).toBeTruthy()
+      expect(employee?.dayBoundary, `${userId} day boundary`).toBeTruthy()
+      const job = store.hrJobs.find((row) => row.id === employee?.jobId)
+      expect(job?.dayCloseTemplateId, `${userId} day-close template`).toBeTruthy()
+    }
+    expect(store.employees.some((row) => !row.linkedUserId && row.attendanceOnly)).toBe(true)
+    expect(store.employees.find((row) => row.id === 'EMP-10')?.payroll?.salary).toBeGreaterThan(0)
+    expect(store.hrJobs.some((row) => row.dayCloseTemplateId === 'DCT-SALES')).toBe(true)
+    expect(store.hrLeaveRequests.length).toBeGreaterThan(0)
+    expect(store.hrAttendance.length).toBeGreaterThan(0)
+    expect(new Set(store.employees.map((row) => row.id)).size).toBe(store.employees.length)
     expect(store.actions.length).toBeGreaterThanOrEqual(10)
     expect(store.metrics.length).toBeGreaterThanOrEqual(8)
     expect(store.journal.length).toBeGreaterThanOrEqual(14)
     expect(store.config.procurementCategories.length).toBeGreaterThanOrEqual(5)
     expect(store.products.some((p) => p.itemType === 'packaging')).toBe(true)
+    for (const id of ['p-red', 'p-white', 'p-noir'] as const) {
+      const wine = store.products.find((p) => p.id === id)
+      expect(wine?.brand, `${id} brand`).toBeTruthy()
+      expect(wine?.vintage, `${id} vintage`).toBeTruthy()
+      expect(wine?.origin, `${id} origin`).toBeTruthy()
+      expect(wine?.abv, `${id} abv`).toBeGreaterThan(0)
+    }
+    expect(SEED_VERSION).toMatch(/wine-attrs|cms/)
     expect(store.purchaseOrders.some((p) => store.products.find((x) => x.id === p.productId)?.family === 'bottles')).toBe(true)
     expect(store.purchaseOrders.some((p) => (p.lines?.length || 0) > 1)).toBe(true)
     const redBom = store.workDefinitions.find((d) => d.id === 'WD-RED-1')

@@ -121,6 +121,7 @@ const decisions = computed(() =>
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'PO' },
+              { key: 'date', label: 'Date' },
               { key: 'supplier', label: 'Supplier' },
               { key: 'status', label: 'Status' },
             ]"
@@ -134,6 +135,7 @@ const decisions = computed(() =>
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'Trip' },
+              { key: 'date', label: 'Date' },
               { key: 'supplier', label: 'Supplier' },
               { key: 'status', label: 'Status' },
             ]"

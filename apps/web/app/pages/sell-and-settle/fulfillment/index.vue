@@ -113,18 +113,30 @@ const decisions = computed(() => {
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'Order' },
+              { key: 'date', label: 'Date' },
               { key: 'account', label: 'Account' },
               { key: 'status', label: 'Status' },
+              { key: 'actions', label: 'Actions', sortable: false, searchable: false },
             ]"
             :rows="data.salesOrders"
           >
             <template #cell-status="{ row }">
               <DomainStatusBadge :value="String(row.status)" />
             </template>
+            <template #cell-actions="{ row }">
+              <DomainRowActions
+                :row-id="String(row.id)"
+                :actions="[
+                  { id: 'pick', label: 'Pick', permission: 'fulfillment.write', hidden: ['Dispatched', 'Delivered', 'Closed'].includes(String(row.status)) },
+                ]"
+                @select="navigateTo('/sell-and-settle/fulfillment/pick')"
+              />
+            </template>
           </DomainDataTable>
           <DomainDataTable
             :columns="[
               { key: 'id', label: 'Shipment' },
+              { key: 'date', label: 'Date' },
               { key: 'salesOrderId', label: 'Order' },
               { key: 'cases', label: 'Cases' },
               { key: 'status', label: 'Status' },

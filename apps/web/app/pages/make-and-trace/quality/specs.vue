@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const data = await api('/api/quality')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/quality', { query: queryParams.value })
 </script>
 
 <template>

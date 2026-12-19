@@ -13,9 +13,11 @@ import {
   matchesFamily,
   matchesQc,
   matchesSearch,
+  inRange,
   matchesStatus,
   parseDashboardFilters,
 } from '../../domain/filters'
+import { finishedLotDate, incomingLotDate } from '../../domain/dates'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -44,14 +46,16 @@ export default defineEventHandler(async (event) => {
     (l) =>
       matchesFamily(store, l.productId, filters.family) &&
       matchesQc(l.qcStatus, filters.qcStatus) &&
-      matchesSearch([l.id, productName(l.productId), productSku(l.productId)], filters.q),
+      matchesSearch([l.id, productName(l.productId), productSku(l.productId)], filters.q) &&
+      inRange(incomingLotDate(store, l.id), filters.range),
   )
   const finished = store.finishedLots.filter(
     (l) =>
       matchesFamily(store, l.productId, filters.family) &&
       matchesQc(l.qcStatus, filters.qcStatus) &&
       matchesStatus(l.qcStatus, filters.status === 'all' ? 'all' : filters.status) &&
-      matchesSearch([l.id, productName(l.productId), productSku(l.productId), l.workOrderId], filters.q),
+      matchesSearch([l.id, productName(l.productId), productSku(l.productId), l.workOrderId], filters.q) &&
+      inRange(finishedLotDate(store, l.id), filters.range),
   )
   const products = store.products
     .filter((p) => p.itemType === 'finished_good')
@@ -100,7 +104,9 @@ export default defineEventHandler(async (event) => {
         physical: l.quantities.physical,
         eligible: l.quantities.eligible,
         available: l.quantities.available,
+        uom: product?.uom || '',
         receiptId: l.receiptId,
+        date: incomingLotDate(store, l.id),
       }
     }),
     materialStock,
@@ -122,6 +128,7 @@ export default defineEventHandler(async (event) => {
         materials,
         labelCount: store.unitLabels.filter((u) => u.lotId === l.id).length,
         href: `/make-and-trace/inventory/lots/${l.id}`,
+        date: finishedLotDate(store, l.id),
       }
     }),
     products: products.map((p) => ({

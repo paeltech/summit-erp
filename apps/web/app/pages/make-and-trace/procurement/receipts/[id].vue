@@ -2,9 +2,13 @@
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await api('/api/procurement')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/procurement', { query: queryParams.value })
 const receipt = computed(() => data.receipts.find((r) => r.id === route.params.id))
 const trip = computed(() => data.trips.find((t) => t.id === receipt.value?.tripId))
+const measure = computed(() => measureLabel(receipt.value?.uom || trip.value?.uom))
+const measuredQty = computed(() => receipt.value?.measuredQty ?? receipt.value?.measuredLitres ?? 0)
+const varianceQty = computed(() => receipt.value?.varianceQty ?? receipt.value?.varianceLitres ?? 0)
 </script>
 
 <template>
@@ -23,11 +27,11 @@ const trip = computed(() => data.trips.find((t) => t.id === receipt.value?.tripI
       </UiCard>
       <UiCard class="p-4">
         <p class="text-xs text-muted">Measured</p>
-        <p class="font-medium">{{ receipt.measuredLitres }} L</p>
+        <p class="font-medium">{{ measuredQty }} {{ measure }}</p>
       </UiCard>
       <UiCard class="p-4">
         <p class="text-xs text-muted">Variance</p>
-        <p class="font-medium" :class="receipt.varianceLitres !== 0 ? 'text-destructive' : ''">{{ receipt.varianceLitres }} L</p>
+        <p class="font-medium" :class="varianceQty !== 0 ? 'text-destructive' : ''">{{ varianceQty }} {{ measure }}</p>
       </UiCard>
       <UiCard class="p-4">
         <p class="text-xs text-muted">Trip</p>
@@ -39,10 +43,10 @@ const trip = computed(() => data.trips.find((t) => t.id === receipt.value?.tripI
       :record-id="receipt.incomingLotId"
       :lines="[
         { label: 'Supplier lot', value: receipt.supplierLot },
-        { label: 'Measured', value: `${receipt.measuredLitres} L` },
-        { label: 'Variance', value: `${receipt.varianceLitres} L` },
+        { label: 'Measured', value: `${measuredQty} ${measure}` },
+        { label: 'Variance', value: `${varianceQty} ${measure}` },
         { label: 'Evidence file', value: receipt.evidence || '—' },
-        { label: 'Posted', value: receipt.postedAt },
+        { label: 'Posted', value: formatDate(receipt.date || receipt.postedAt) },
         { label: 'Trip', value: trip?.id || receipt.tripId },
       ]"
     />

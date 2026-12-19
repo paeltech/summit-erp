@@ -402,10 +402,7 @@ function appendRunImprove(store: ErpStore) {
     { id: 'ATT-X-06', employeeId: 'EMP-01', date: '2026-11-08', issue: 'Early clock-in 35 min', status: 'Approved' },
   )
 
-  store.employees.push(
-    { id: 'EMP-11', name: 'Zainab Ally', department: 'Production', shift: 'Night A' },
-    { id: 'EMP-12', name: 'Godfrey Mushi', department: 'Warehouse', shift: 'Night A' },
-  )
+  // EMP-11 and EMP-12 are seeded as unlinked attendance-only employees.
 
   // Slightly fuller tank story for utilization chart
   const staging = store.tanks.find((t) => t.id === 'T-03')

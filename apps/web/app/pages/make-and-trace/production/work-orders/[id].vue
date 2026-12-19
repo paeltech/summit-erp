@@ -2,7 +2,8 @@
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const route = useRoute()
-const data = await api('/api/production')
+const { queryParams } = useWorkspaceFilters('make')
+const data = await api('/api/production', { query: queryParams.value })
 const wo = computed(() => data.workOrders.find((w) => w.id === route.params.id))
 const definition = computed(() => data.definitions.find((d) => d.id === wo.value?.definitionId))
 </script>

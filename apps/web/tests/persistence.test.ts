@@ -10,6 +10,17 @@ import {
 import { isDemoMode } from '../server/utils/db'
 
 const hasDb = Boolean(process.env.DATABASE_URL) && process.env.DEMO_MODE === 'false'
+const requireLayerbase = process.env.REQUIRE_LAYERBASE === 'true'
+
+if (requireLayerbase && !hasDb) {
+  describe('Layerbase durability', () => {
+    it('fails the suite when Layerbase close is required and DATABASE_URL is absent', () => {
+      throw new Error(
+        'REQUIRE_LAYERBASE=true but DATABASE_URL is missing or DEMO_MODE is not false. Skipping Layerbase tests is not close evidence.',
+      )
+    })
+  })
+}
 
 describe('ERP store persistence modes', () => {
   beforeEach(() => {
@@ -45,11 +56,13 @@ describe('ERP store persistence modes', () => {
     store.users.pop()
     const again = resetStore()
     expect(again.users).toHaveLength(createSeedStore().users.length)
-    expect(SEED_VERSION).toMatch(/modern-ops|charts/)
+    expect(SEED_VERSION).toMatch(/^2026-/)
   })
 })
 
-describe.runIf(hasDb)('Layerbase durability', () => {
+describe.runIf(requireLayerbase && hasDb)('Layerbase durability', () => {
+  // Documented local skip: contributors without DATABASE_URL may run `pnpm test`.
+  // Close evidence must use `pnpm test:layerbase` (REQUIRE_LAYERBASE=true) with 0 skipped.
   beforeEach(() => {
     process.env.DEMO_MODE = 'false'
     clearStoreCache()

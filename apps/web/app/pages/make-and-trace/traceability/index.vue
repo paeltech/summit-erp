@@ -2,18 +2,20 @@
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const q = ref('')
+const { queryParams } = useWorkspaceFilters('make')
 const data = ref<{
   query: string
-  results: { type: string; id: string; detail: string; href?: string }[]
+  results: { type: string; id: string; detail: string; href?: string; date?: string }[]
   genealogy: { label: string; value: string }[]
 } | null>(null)
 
 async function search() {
-  data.value = await api('/api/traceability', { query: { q: q.value } })
+  data.value = await api('/api/traceability', { query: { ...queryParams.value, q: q.value } })
 }
 
 onMounted(search)
 watch(q, () => search())
+watch(queryParams, () => search())
 </script>
 
 <template>
@@ -37,8 +39,9 @@ watch(q, () => search())
         <h3 class="mb-3 text-sm font-medium">Matches</h3>
         <DomainDataTable
           :columns="[
-            { key: 'type', label: 'Type' },
             { key: 'id', label: 'Record' },
+            { key: 'date', label: 'Date' },
+            { key: 'type', label: 'Type' },
             { key: 'detail', label: 'Detail' },
           ]"
           :rows="data.results"

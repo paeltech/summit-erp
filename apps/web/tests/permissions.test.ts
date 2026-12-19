@@ -27,10 +27,15 @@ describe('seed roles RBAC', () => {
 
   it('covers Make / Sell / Run / Admin permission catalog groups', () => {
     const groups = new Set(PERMISSION_CATALOG.map((p) => p.group))
-    expect(groups).toEqual(new Set(['make', 'sell', 'run', 'admin']))
+    expect(groups).toEqual(new Set(['make', 'sell', 'run', 'admin', 'cms']))
     expect(PERMISSION_IDS).toContain('admin.*')
     expect(PERMISSION_IDS).toContain('receiving.post')
     expect(PERMISSION_IDS).toContain('finance.post')
+    expect(PERMISSION_IDS).toEqual(expect.arrayContaining(['hr.read', 'hr.write', 'hr.leave.approve', 'hr.payroll.read']))
+    expect(can('cms_editor', 'hr.read')).toBe(false)
+    expect(can('cms_editor', 'hr.write')).toBe(false)
+    expect(can('cms_editor', 'hr.leave.approve')).toBe(false)
+    expect(can('cms_editor', 'hr.payroll.read')).toBe(false)
   })
 
   it('grants admin full access via admin.*', () => {
@@ -60,6 +65,10 @@ describe('seed roles RBAC', () => {
 
     // Run
     expect(can('hr', 'workforce.write')).toBe(true)
+    expect(can('hr', 'hr.read')).toBe(true)
+    expect(can('hr', 'hr.write')).toBe(true)
+    expect(can('hr', 'hr.leave.approve')).toBe(true)
+    expect(can('hr', 'hr.payroll.read')).toBe(true)
     expect(can('hr', 'analytics.read')).toBe(false)
     expect(can('maintenance', 'maintenance.write')).toBe(true)
     expect(can('gm', 'analytics.read')).toBe(true)

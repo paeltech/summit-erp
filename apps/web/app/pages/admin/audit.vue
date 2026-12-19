@@ -4,7 +4,8 @@ definePageMeta({ layout: 'app' })
 const { user, refresh } = useSession()
 await refresh()
 if (!user.value) await navigateTo('/auth/sign-in')
-const data = await api('/api/admin')
+const { queryParams } = useWorkspaceFilters('home')
+const data = await api('/api/admin', { query: queryParams.value })
 </script>
 
 <template>
@@ -12,8 +13,8 @@ const data = await api('/api/admin')
     <DomainPageHeader title="Audit journal" subtitle="Posted events with actor, source, and payload." />
     <DomainDataTable
       :columns="[
-        { key: 'at', label: 'When' },
         { key: 'type', label: 'Type' },
+        { key: 'at', label: 'Date' },
         { key: 'actorName', label: 'Actor' },
         { key: 'sourceId', label: 'Source' },
       ]"

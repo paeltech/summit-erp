@@ -19,6 +19,32 @@ export type NavJourney = {
 /** Left-rail hierarchy: journey → section → sub-pages. */
 export const NAV_JOURNEYS: NavJourney[] = [
   {
+    name: 'Close day',
+    sections: [
+      {
+        label: 'Close day',
+        to: '/day-close',
+        children: [
+          { label: 'My close', to: '/day-close' },
+          { label: 'Review', to: '/day-close/review', permission: 'production.release' },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'CMS',
+    sections: [
+      {
+        label: 'Publishing',
+        to: '/cms',
+        permission: 'cms.read',
+        children: [
+          { label: 'Products', to: '/cms' },
+        ],
+      },
+    ],
+  },
+  {
     name: 'Make & Trace',
     sections: [
       {
@@ -30,7 +56,6 @@ export const NAV_JOURNEYS: NavJourney[] = [
           { label: 'Requisitions', to: '/make-and-trace/procurement/requisitions' },
           { label: 'Purchase orders', to: '/make-and-trace/procurement/purchase-orders' },
           { label: 'Inbound trips', to: '/make-and-trace/procurement/trips' },
-          { label: 'Receive', to: '/make-and-trace/procurement/receive' },
           { label: 'Receipts', to: '/make-and-trace/procurement/receipts' },
           { label: 'Suppliers', to: '/make-and-trace/procurement/suppliers' },
         ],
@@ -138,6 +163,16 @@ export const NAV_JOURNEYS: NavJourney[] = [
           { label: 'Overview', to: '/run-and-improve/workforce' },
           { label: 'Employees', to: '/run-and-improve/workforce/employees' },
           { label: 'Exceptions', to: '/run-and-improve/workforce/exceptions' },
+        ],
+      },
+      {
+        label: 'HR',
+        to: '/run-and-improve/hr',
+        permission: 'hr.read',
+        children: [
+          { label: 'People', to: '/run-and-improve/hr' },
+          { label: 'Jobs', to: '/run-and-improve/hr' },
+          { label: 'Leave', to: '/run-and-improve/hr' },
         ],
       },
       {

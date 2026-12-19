@@ -48,7 +48,12 @@ describe('entity CRUD (in-memory)', () => {
         family: 'wine',
         itemType: 'finished_good',
         uom: 'btl',
-        status: 'Active',
+        fillMl: 750,
+        brand: 'Summit Reserve Wine',
+        vintage: '2026',
+        origin: 'Tanzania',
+        abv: 13.5,
+        status: 'draft',
       },
       admin,
     )
@@ -69,5 +74,37 @@ describe('entity CRUD (in-memory)', () => {
     )
     expect(wo.title).toBe('Inspect seal')
     expect(store.maintenanceWos.some((w) => w.id === wo.id)).toBe(true)
+  })
+
+  it('persists wine attrs on product create and update in memory', () => {
+    const store = useStore()
+    const admin = store.users.find((u) => u.role === 'admin')!
+    const created = createEntity(
+      store,
+      'products',
+      {
+        sku: 'SW-MEM-750',
+        name: 'Memory Red',
+        family: 'wine',
+        itemType: 'finished_good',
+        uom: 'btl',
+        fillMl: 750,
+        brand: 'Summit Reserve Wine',
+        vintage: '2025',
+        origin: 'Dodoma',
+        abv: 12.5,
+        status: 'draft',
+      },
+      admin,
+    )
+    expect(created.brand).toBe('Summit Reserve Wine')
+    expect(created.vintage).toBe('2025')
+    expect(created.origin).toBe('Dodoma')
+    expect(created.abv).toBe(12.5)
+
+    const updated = updateEntity(store, 'products', created.id, { vintage: '2026', abv: 13.2 }, admin)
+    expect(updated.vintage).toBe('2026')
+    expect(updated.abv).toBe(13.2)
+    expect(store.products.find((p) => p.id === created.id)?.origin).toBe('Dodoma')
   })
 })

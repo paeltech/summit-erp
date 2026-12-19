@@ -21,15 +21,36 @@ const emit = defineEmits<{ saved: [entity: Record<string, unknown>]; closed: [] 
 const open = ref(false)
 const saving = ref(false)
 const error = ref('')
+const editingId = ref('')
 const form = reactive<Record<string, string | number>>({})
 
-function openCreate() {
+function seedForm(source?: Record<string, unknown>) {
   error.value = ''
   for (const f of props.fields) {
-    const seed = props.defaults?.[f.key]
-    form[f.key] = seed ?? (f.type === 'number' ? 0 : f.options?.[0]?.value || '')
+    const current = source?.[f.key]
+    const seed = current ?? props.defaults?.[f.key]
+    form[f.key] = (seed as string | number | undefined) ?? (f.type === 'number' ? 0 : f.options?.[0]?.value || '')
   }
+}
+
+function openCreate() {
+  editingId.value = ''
+  seedForm()
   open.value = true
+}
+
+function openEdit(row: Record<string, unknown>) {
+  if (!props.canWrite) return
+  editingId.value = String(row.id || '')
+  seedForm(row)
+  open.value = true
+}
+
+async function remove(row: Record<string, unknown>) {
+  if (!props.canWrite || !row.id) return
+  if (!window.confirm(`Delete this ${props.label.toLowerCase()}?`)) return
+  await $fetch(`/api/entities/${props.resource}/${row.id}`, { method: 'DELETE' })
+  emit('saved', row)
 }
 
 async function submit() {
@@ -46,10 +67,15 @@ async function submit() {
         body[f.key] = raw
       }
     }
-    const res = await $fetch<{ entity: Record<string, unknown> }>(`/api/entities/${props.resource}`, {
-      method: 'POST',
-      body,
-    })
+    const res = editingId.value
+      ? await $fetch<{ entity: Record<string, unknown> }>(`/api/entities/${props.resource}/${editingId.value}`, {
+          method: 'PUT',
+          body,
+        })
+      : await $fetch<{ entity: Record<string, unknown> }>(`/api/entities/${props.resource}`, {
+          method: 'POST',
+          body,
+        })
     open.value = false
     emit('saved', res.entity)
   } catch (e: unknown) {
@@ -60,7 +86,7 @@ async function submit() {
   }
 }
 
-defineExpose({ openCreate })
+defineExpose({ openCreate, openEdit, remove })
 </script>
 
 <template>
@@ -74,7 +100,7 @@ defineExpose({ openCreate })
     >
       <div class="w-full max-w-md rounded-xl border border-border bg-surface p-4 shadow-lg">
         <div class="mb-3 flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-ink">New {{ label.toLowerCase() }}</h3>
+          <h3 class="text-sm font-semibold text-ink">{{ editingId ? 'Edit' : 'New' }} {{ label.toLowerCase() }}</h3>
           <button class="text-xs text-muted hover:text-ink" type="button" @click="open = false">Close</button>
         </div>
         <form class="space-y-3" @submit.prevent="submit">
