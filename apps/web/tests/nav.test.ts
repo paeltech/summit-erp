@@ -47,11 +47,11 @@ describe('crumbsForPath', () => {
       'Production',
       'Execute',
     ])
-    expect(crumbsForPath('/make-and-trace/procurement/receive').map((c) => c.label)).toEqual([
+    expect(crumbsForPath('/make-and-trace/procurement/trips').map((c) => c.label)).toEqual([
       'Home',
       'Make & Trace',
       'Procurement',
-      'Receive',
+      'Inbound trips',
     ])
     expect(crumbsForPath('/sell-and-settle/fulfillment/pick').map((c) => c.label)).toEqual([
       'Home',
