@@ -25,14 +25,22 @@ function client(url: string) {
   })
 }
 
-/** One client per request. Workers cancel sockets owned by a previous request. */
-export async function withPublicDb<T>(url: string, fn: (sql: postgres.Sql) => Promise<T>) {
+async function withPublicDbOnce<T>(url: string, fn: (sql: postgres.Sql) => Promise<T>) {
   const sql = client(url)
   try {
     await sql`select set_config('statement_timeout', '8000', false)`
     return await fn(sql)
   } finally {
     await sql.end({ timeout: 2 })
+  }
+}
+
+/** One client per request. Workers cancel sockets owned by a previous request. */
+export async function withPublicDb<T>(url: string, fn: (sql: postgres.Sql) => Promise<T>) {
+  try {
+    return await withPublicDbOnce(url, fn)
+  } catch {
+    return await withPublicDbOnce(url, fn)
   }
 }
 
