@@ -38,9 +38,37 @@ function mergeMissingSeedAccess(store: ErpStore) {
   store.hrLeaveRequests ||= []
   store.hrAttendance ||= []
   store.dayCloseTemplates ||= []
+  store.dayCloseSessions ||= []
   if (!store.dayCloseTemplates.length) {
     store.dayCloseTemplates.push(...seed.dayCloseTemplates)
     changed = true
+  }
+  for (const template of seed.dayCloseTemplates) {
+    if (!store.dayCloseTemplates.some((row) => row.id === template.id)) {
+      store.dayCloseTemplates.push(template)
+      changed = true
+    }
+  }
+  if (!store.dayCloseSessions.length && seed.dayCloseSessions.length) {
+    store.dayCloseSessions.push(...seed.dayCloseSessions)
+    changed = true
+  }
+  for (const employee of seed.employees) {
+    const existing = store.employees.find((row) => row.id === employee.id)
+    if (!existing) continue
+    if (employee.linkedUserId && !existing.linkedUserId) {
+      existing.linkedUserId = employee.linkedUserId
+      changed = true
+    }
+    if (employee.jobId && !existing.jobId) {
+      existing.jobId = employee.jobId
+      changed = true
+    }
+    if (employee.dayBoundary && !existing.dayBoundary) {
+      existing.dayBoundary = employee.dayBoundary
+      existing.closesDays = employee.closesDays
+      changed = true
+    }
   }
   if (!store.hrJobs.length) {
     store.hrJobs.push(...seed.hrJobs)

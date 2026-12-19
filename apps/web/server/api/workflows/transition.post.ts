@@ -3,6 +3,7 @@ import { withStoreMutation } from '../../domain/store'
 import { applyWorkflowTransition, availableActions } from '../../domain/workflows'
 import type { WorkflowMachine } from '../../domain/status-machines'
 import { requireUser } from '../../utils/session'
+import { rejectIfOpsBlocked } from '../../utils/day-close-gate'
 
 const bodySchema = z.object({
   machine: z.enum([
@@ -25,6 +26,9 @@ export default defineEventHandler(async (event) => {
 
   try {
     return await withStoreMutation((store) => {
+      if (body.machine === 'workOrder' && (body.action === 'release' || body.action === 'start')) {
+        rejectIfOpsBlocked(store, user, 'workOrder')
+      }
       const result = applyWorkflowTransition(store, user, {
         machine: body.machine as WorkflowMachine,
         id: body.id,
@@ -39,6 +43,7 @@ export default defineEventHandler(async (event) => {
       }
     })
   } catch (err) {
+    if (err && typeof err === 'object' && 'statusCode' in err) throw err
     const message = err instanceof Error ? err.message : 'Transition failed'
     throw createError({ statusCode: 400, statusMessage: message })
   }

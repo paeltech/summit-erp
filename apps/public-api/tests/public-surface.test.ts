@@ -92,6 +92,8 @@ describe('public API worker surface', () => {
       '/api/hr/jobs',
       '/api/hr/leave',
       '/api/day-close/sessions/mine',
+      '/api/day-close/review',
+      '/api/day-close/policy',
       '/api/crm',
     ]) {
       const res = await get(path)

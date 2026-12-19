@@ -6,6 +6,8 @@
 import { eq, inArray, sql } from 'drizzle-orm'
 import { createSeedStore, SEED_VERSION } from '../domain/seed'
 import type {
+  DayCloseLine,
+  DayCloseSession,
   ErpStore,
   FinishedLot,
   IncomingLot,
@@ -37,6 +39,67 @@ async function readDocsSafe<T extends { id: string }>(db: Db | Tx, table: DocTab
     return await readDocs<T>(db, table)
   } catch {
     return []
+  }
+}
+
+async function readDayCloseSessions(db: Db | Tx): Promise<DayCloseSession[]> {
+  try {
+    const sessions = await db.select().from(schema.opsDaySessions)
+    const lines = await db.select().from(schema.opsDaySessionLines)
+    const bySession = new Map<string, DayCloseLine[]>()
+    for (const row of lines) {
+      const list = bySession.get(row.sessionId) || []
+      list.push(row.data)
+      bySession.set(row.sessionId, list)
+    }
+    return sessions.map((row) => ({
+      ...row.data,
+      employeeId: row.employeeId,
+      closeUnitKey: row.closeUnitKey,
+      lines: bySession.get(row.id) || row.data.lines || [],
+    }))
+  } catch {
+    return []
+  }
+}
+
+async function syncDayCloseSessions(tx: Tx, sessions: DayCloseSession[], previous?: DayCloseSession[]) {
+  const prior = previous ? new Map(previous.map((row) => [row.id, row])) : new Map((await readDayCloseSessions(tx)).map((row) => [row.id, row]))
+  const nextIds = new Set(sessions.map((row) => row.id))
+  const removed = [...prior.keys()].filter((id) => !nextIds.has(id))
+  if (removed.length) {
+    await tx.delete(schema.opsDaySessionLines).where(inArray(schema.opsDaySessionLines.sessionId, removed))
+    await tx.delete(schema.opsDaySessions).where(inArray(schema.opsDaySessions.id, removed))
+  }
+  for (const session of sessions) {
+    const existing = prior.get(session.id)
+    if (!existing) {
+      await tx.insert(schema.opsDaySessions).values({
+        id: session.id,
+        employeeId: session.employeeId,
+        closeUnitKey: session.closeUnitKey,
+        data: session,
+      })
+    } else if (!sameJson(existing, session)) {
+      await tx
+        .update(schema.opsDaySessions)
+        .set({ employeeId: session.employeeId, closeUnitKey: session.closeUnitKey, data: session })
+        .where(eq(schema.opsDaySessions.id, session.id))
+    }
+    const priorLines = new Map((existing?.lines || []).map((line) => [line.id, line]))
+    const nextLineIds = new Set(session.lines.map((line) => line.id))
+    const removedLines = [...priorLines.keys()].filter((id) => !nextLineIds.has(id))
+    if (removedLines.length) {
+      await tx.delete(schema.opsDaySessionLines).where(inArray(schema.opsDaySessionLines.id, removedLines))
+    }
+    for (const line of session.lines) {
+      const priorLine = priorLines.get(line.id)
+      if (!priorLine) {
+        await tx.insert(schema.opsDaySessionLines).values({ id: line.id, sessionId: session.id, data: line })
+      } else if (!sameJson(priorLine, line)) {
+        await tx.update(schema.opsDaySessionLines).set({ data: line, sessionId: session.id }).where(eq(schema.opsDaySessionLines.id, line.id))
+      }
+    }
   }
 }
 
@@ -189,6 +252,7 @@ export async function loadErpStoreFromDb(db: Db | Tx = getDb()): Promise<ErpStor
   const hrLeaveRequests = await readDocsSafe<ErpStore['hrLeaveRequests'][number]>(db, schema.erpHrLeave)
   const hrAttendance = await readDocsSafe<ErpStore['hrAttendance'][number]>(db, schema.erpHrAttendance)
   const dayCloseTemplates = await readDocsSafe<ErpStore['dayCloseTemplates'][number]>(db, schema.erpDayCloseTemplates)
+  const dayCloseSessions = await readDayCloseSessions(db)
 
   const config = (configRows[0]?.data as TenantConfig | undefined) ?? createSeedStore().config
 
@@ -245,6 +309,7 @@ export async function loadErpStoreFromDb(db: Db | Tx = getDb()): Promise<ErpStor
     hrLeaveRequests: (hrLeaveRequests || []) as ErpStore['hrLeaveRequests'],
     hrAttendance: (hrAttendance || []) as ErpStore['hrAttendance'],
     dayCloseTemplates: (dayCloseTemplates || []) as ErpStore['dayCloseTemplates'],
+    dayCloseSessions: (dayCloseSessions || []) as ErpStore['dayCloseSessions'],
     actions: actions as ErpStore['actions'],
     metrics: metrics as ErpStore['metrics'],
     journal,
@@ -359,6 +424,7 @@ export async function saveErpStoreToDb(
     await syncDocs(tx, schema.erpHrLeave, store.hrLeaveRequests || [], baseline?.hrLeaveRequests)
     await syncDocs(tx, schema.erpHrAttendance, store.hrAttendance || [], baseline?.hrAttendance)
     await syncDocs(tx, schema.erpDayCloseTemplates, store.dayCloseTemplates || [], baseline?.dayCloseTemplates)
+    await syncDayCloseSessions(tx, store.dayCloseSessions || [], baseline?.dayCloseSessions)
     await syncDocs(tx, schema.erpActions, store.actions, baseline?.actions)
     await syncDocs(tx, schema.erpMetrics, store.metrics, baseline?.metrics)
 

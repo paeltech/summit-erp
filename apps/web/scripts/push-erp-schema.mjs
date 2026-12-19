@@ -241,6 +241,20 @@ const statements = [
     "id" text PRIMARY KEY NOT NULL,
     "data" jsonb NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS "ops_day_sessions" (
+    "id" text PRIMARY KEY NOT NULL,
+    "employee_id" text NOT NULL,
+    "close_unit_key" text NOT NULL,
+    "data" jsonb NOT NULL,
+    UNIQUE ("employee_id", "close_unit_key")
+  )`,
+  `CREATE TABLE IF NOT EXISTS "ops_day_session_lines" (
+    "id" text PRIMARY KEY NOT NULL,
+    "session_id" text NOT NULL,
+    "data" jsonb NOT NULL
+  )`,
+  `REVOKE ALL ON TABLE "ops_day_sessions" FROM summit_public_api`,
+  `REVOKE ALL ON TABLE "ops_day_session_lines" FROM summit_public_api`,
   `CREATE TABLE IF NOT EXISTS "crm_enquiry_intake" (
     "id" text PRIMARY KEY NOT NULL,
     "payload" jsonb NOT NULL,
@@ -252,11 +266,15 @@ const statements = [
 
 try {
   for (const statement of statements) {
-    await sql.unsafe(statement)
+    try {
+      await sql.unsafe(statement)
+    } catch (error) {
+      if (!/^REVOKE /i.test(statement)) throw error
+    }
   }
   const tables = await sql`
     select table_name from information_schema.tables
-    where table_schema = 'public' and (table_name like 'erp_%' or table_name like 'cms_%' or table_name like 'crm_%')
+    where table_schema = 'public' and (table_name like 'erp_%' or table_name like 'cms_%' or table_name like 'crm_%' or table_name like 'ops_%')
     order by table_name`
   console.log(JSON.stringify({
     ok: true,

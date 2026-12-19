@@ -19,6 +19,19 @@ export type NavJourney = {
 /** Left-rail hierarchy: journey → section → sub-pages. */
 export const NAV_JOURNEYS: NavJourney[] = [
   {
+    name: 'Close day',
+    sections: [
+      {
+        label: 'Close day',
+        to: '/day-close',
+        children: [
+          { label: 'My close', to: '/day-close' },
+          { label: 'Review', to: '/day-close/review', permission: 'production.release' },
+        ],
+      },
+    ],
+  },
+  {
     name: 'CMS',
     sections: [
       {

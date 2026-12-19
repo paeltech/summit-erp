@@ -3,7 +3,7 @@
  * Auth tables match the Layerbase Auth Server / Better Auth scaffold already on the DB
  * (includes admin-plugin columns). ERP tables cover every ErpStore aggregate.
  */
-import { pgTable, text, timestamp, jsonb, boolean, real, integer } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, jsonb, boolean, real, integer, unique } from 'drizzle-orm/pg-core'
 import type {
   Account,
   ActionItem,
@@ -12,6 +12,8 @@ import type {
   AttendanceException,
   Campaign,
   Contact,
+  DayCloseLine,
+  DayCloseSession,
   DayCloseTemplate,
   Employee,
   Facility,
@@ -392,6 +394,23 @@ export const erpHrAttendance = pgTable('erp_hr_attendance', {
 export const erpDayCloseTemplates = pgTable('erp_day_close_templates', {
   id: text('id').primaryKey(),
   data: jsonb('data').$type<DayCloseTemplate>().notNull(),
+})
+
+export const opsDaySessions = pgTable(
+  'ops_day_sessions',
+  {
+    id: text('id').primaryKey(),
+    employeeId: text('employee_id').notNull(),
+    closeUnitKey: text('close_unit_key').notNull(),
+    data: jsonb('data').$type<DayCloseSession>().notNull(),
+  },
+  (table) => [unique('ops_day_sessions_employee_unit').on(table.employeeId, table.closeUnitKey)],
+)
+
+export const opsDaySessionLines = pgTable('ops_day_session_lines', {
+  id: text('id').primaryKey(),
+  sessionId: text('session_id').notNull(),
+  data: jsonb('data').$type<DayCloseLine>().notNull(),
 })
 
 export const crmEnquiryIntake = pgTable('crm_enquiry_intake', {

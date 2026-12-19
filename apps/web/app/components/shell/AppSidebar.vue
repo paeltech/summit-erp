@@ -7,6 +7,7 @@ const { user, logout, can } = useSession()
 const route = useRoute()
 
 function sectionVisible(section: NavSection) {
+  if (section.to.startsWith('/day-close') && user.value?.role === 'cms_editor') return false
   if (!section.permission) return true
   return can(section.permission)
 }

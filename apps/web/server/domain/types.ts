@@ -506,6 +506,38 @@ export type DayCloseTemplate = {
   lines: Array<{ key: string; label: string }>
 }
 
+export type DayCloseSessionStatus = 'open' | 'in_progress' | 'submitted' | 'returned' | 'closed' | 'waived'
+
+export type DayCloseLine = {
+  id: string
+  sessionId: string
+  key: string
+  label: string
+  sourceType: 'workOrder' | 'pick' | 'qc' | 'roster' | 'template'
+  sourceId: string
+  expectedQty: number
+  actualQty: number
+  expectedAdjustReason?: string
+  note?: string
+}
+
+export type DayCloseSession = {
+  id: string
+  employeeId: string
+  userId: string
+  templateId?: string
+  closeUnitKey: string
+  closeUnitKind: 'calendar' | 'shift'
+  timezone: string
+  shiftId?: string
+  status: DayCloseSessionStatus
+  reviewedBy?: string
+  openedAt: string
+  submittedAt?: string
+  closedAt?: string
+  lines: DayCloseLine[]
+}
+
 export type AttendanceException = {
   id: string
   employeeId: string
@@ -568,6 +600,7 @@ export type ErpStore = {
   hrLeaveRequests: HrLeaveRequest[]
   hrAttendance: HrAttendance[]
   dayCloseTemplates: DayCloseTemplate[]
+  dayCloseSessions: DayCloseSession[]
   actions: ActionItem[]
   metrics: MetricDefinition[]
   journal: JournalEvent[]

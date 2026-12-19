@@ -7,6 +7,12 @@ const tankId = ref(data.tanks[0]?.id || '')
 const actualLitres = ref(500)
 const error = ref('')
 const saving = ref(false)
+const gateOpen = ref(false)
+
+function isOpsGate(error: unknown) {
+  const err = error as { statusCode?: number; data?: { code?: string }; message?: string }
+  return err.statusCode === 409 || err.statusCode === 423 || err.data?.code === 'block_ops' || /close day|block_ops|prior/i.test(err.message || '')
+}
 
 async function submit() {
   error.value = ''
@@ -23,6 +29,7 @@ async function submit() {
     })
     await navigateTo(`/make-and-trace/production/work-orders/${res.workOrder?.id}`)
   } catch (e: unknown) {
+    if (isOpsGate(e)) gateOpen.value = true
     error.value = e instanceof Error ? e.message : 'Execution failed'
   } finally {
     saving.value = false
@@ -68,5 +75,11 @@ async function submit() {
         </UiButton>
       </form>
     </UiCard>
+    <UiDialog v-model:open="gateOpen" title="Close day required" description="The prior close unit is incomplete. Close the day or ask a manager to waive.">
+      <div class="flex gap-2">
+        <NuxtLink to="/day-close"><UiButton>Close day</UiButton></NuxtLink>
+        <UiButton variant="outline" @click="gateOpen = false">Request waive</UiButton>
+      </div>
+    </UiDialog>
   </div>
 </template>

@@ -5,7 +5,7 @@ import { enrichSeedStore } from './seed-enrichment'
 import type { ErpStore, Product, QuantityAxes, UnitLabel } from './types'
 
 /** Demo seed version — bump when fixtures change; store reset recreates from this. */
-export const SEED_VERSION = '2026-12-19-cms-hr-v1'
+export const SEED_VERSION = '2026-12-19-cms-hr-dayclose-v1'
 
 const FAC = 'fac-moshi'
 const day = (offset: number, hour = 10) => {
@@ -628,12 +628,12 @@ export function createSeedStore(): ErpStore {
       { id: 'EMP-01', name: 'Juma Kileo', department: 'Warehouse', shift: 'Day A', jobId: 'JOB-WH', linkedUserId: 'u-recv', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
       { id: 'EMP-02', name: 'Rehema Kyara', department: 'Production', shift: 'Day A', jobId: 'JOB-OP', linkedUserId: 'u-op', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'shift', timezone: 'Africa/Dar_es_Salaam', shiftId: 'Day A' } },
       { id: 'EMP-03', name: 'Daniel Tarimo', department: 'Quality', shift: 'Day B', jobId: 'JOB-QC', linkedUserId: 'u-chem', attendanceOnly: false, dayBoundary: { kind: 'shift', timezone: 'Africa/Dar_es_Salaam', shiftId: 'Day B' } },
-      { id: 'EMP-04', name: 'Lightness Shao', department: 'Warehouse', shift: 'Day A', jobId: 'JOB-WH', linkedUserId: 'u-wh', attendanceOnly: false },
+      { id: 'EMP-04', name: 'Lightness Shao', department: 'Warehouse', shift: 'Day A', jobId: 'JOB-WH', linkedUserId: 'u-wh', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
       { id: 'EMP-05', name: 'Frank Mollel', department: 'Maintenance', shift: 'Day A', linkedUserId: 'u-maint', attendanceOnly: false },
       { id: 'EMP-06', name: 'Baraka Kimaro', department: 'Logistics', shift: 'Day B', linkedUserId: 'u-disp', attendanceOnly: false },
       { id: 'EMP-07', name: 'Neema Shirima', department: 'Quality', shift: 'Day A', jobId: 'JOB-QC', linkedUserId: 'u-qc', attendanceOnly: false },
-      { id: 'EMP-08', name: 'Peter Mushi', department: 'Production', shift: 'Day A', linkedUserId: 'u-prod', attendanceOnly: false },
-      { id: 'EMP-09', name: 'Grace Lyimo', department: 'Sales', shift: 'Flex', linkedUserId: 'u-sales', attendanceOnly: false },
+      { id: 'EMP-08', name: 'Peter Mushi', department: 'Production', shift: 'Day A', linkedUserId: 'u-prod', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
+      { id: 'EMP-09', name: 'Grace Lyimo', department: 'Sales', shift: 'Flex', linkedUserId: 'u-sales', attendanceOnly: false, closesDays: true, dayBoundary: { kind: 'calendar', timezone: 'Africa/Dar_es_Salaam' } },
       { id: 'EMP-10', name: 'Hassan Omar', department: 'Finance', shift: 'Day A', linkedUserId: 'u-fin', attendanceOnly: false, payroll: { nationalId: 'TZ-EMP-10', bankAccount: '010010', salary: 2200000 } },
       { id: 'EMP-11', name: 'Neema Unlinked', department: 'Production', shift: 'Day A', jobId: 'JOB-OP', attendanceOnly: true, closesDays: false },
     ],
@@ -652,6 +652,24 @@ export function createSeedStore(): ErpStore {
       { id: 'DCT-PROD', name: 'Production close', department: 'Production', lines: [{ key: 'wo', label: 'Open work orders' }] },
       { id: 'DCT-WH', name: 'Warehouse close', department: 'Warehouse', lines: [{ key: 'picks', label: 'Open picks' }] },
       { id: 'DCT-QC', name: 'Quality close', department: 'Quality', lines: [{ key: 'holds', label: 'QC holds' }] },
+      { id: 'DCT-SALES', name: 'Sales close', department: 'Sales', lines: [{ key: 'orders', label: 'Open orders' }] },
+    ],
+    dayCloseSessions: [
+      {
+        id: 'DCS-SEED-1',
+        employeeId: 'EMP-02',
+        userId: 'u-op',
+        templateId: 'DCT-PROD',
+        closeUnitKey: 'Africa/Dar_es_Salaam:Day A:2026-12-19',
+        closeUnitKind: 'shift',
+        timezone: 'Africa/Dar_es_Salaam',
+        shiftId: 'Day A',
+        status: 'open',
+        openedAt: '2026-12-19T04:00:00.000Z',
+        lines: [
+          { id: 'LN-SEED-1', sessionId: 'DCS-SEED-1', key: 'wo:WO-2610-04', label: 'WO WO-2610-04', sourceType: 'workOrder', sourceId: 'WO-2610-04', expectedQty: 3000, actualQty: 3000 },
+        ],
+      },
     ],
     attendanceExceptions: [
       { id: 'ATT-X-01', employeeId: 'EMP-02', date: '2026-11-13', issue: 'Missing clock-out', status: 'Pending' },
