@@ -17,6 +17,11 @@ const receiptRows = computed(() =>
     }),
   ),
 )
+
+async function onReceiptAction(row: Record<string, unknown>, action: string) {
+  if (action === 'open') await navigateTo(`/make-and-trace/procurement/receipts/${row.id}`)
+  if (action === 'trace') await navigateTo(`/make-and-trace/traceability?q=${row.incomingLotId}`)
+}
 </script>
 
 <template>
@@ -25,18 +30,29 @@ const receiptRows = computed(() =>
     <DomainDataTable
       :columns="[
         { key: 'id', label: 'GRN' },
-        { key: 'supplierLot', label: 'Supplier lot' },
         { key: 'date', label: 'Date' },
+        { key: 'supplierLot', label: 'Supplier lot' },
         { key: 'measuredQty', label: 'Quantity' },
         { key: 'measure', label: 'Measure' },
         { key: 'varianceQty', label: 'Variance' },
         { key: 'status', label: 'Status' },
+        { key: 'actions', label: 'Actions', sortable: false, searchable: false },
       ]"
       :rows="receiptRows"
       :row-link="(row) => `/make-and-trace/procurement/receipts/${row.id}`"
     >
       <template #cell-status="{ row }">
         <DomainStatusBadge :value="String(row.status)" />
+      </template>
+      <template #cell-actions="{ row }">
+        <DomainRowActions
+          :row-id="String(row.id)"
+          :actions="[
+            { id: 'open', label: 'Open receipt' },
+            { id: 'trace', label: 'Trace lot', permission: 'trace.read', hidden: !row.incomingLotId },
+          ]"
+          @select="onReceiptAction(row, $event)"
+        />
       </template>
     </DomainDataTable>
   </div>

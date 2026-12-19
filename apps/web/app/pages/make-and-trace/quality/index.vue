@@ -99,16 +99,27 @@ const decisions = computed(() =>
         <DomainDataTable
           :columns="[
             { key: 'id', label: 'Inspection' },
+            { key: 'date', label: 'Date' },
             { key: 'lotId', label: 'Lot' },
             { key: 'product', label: 'Product' },
-            { key: 'date', label: 'Date' },
             { key: 'status', label: 'Status' },
+            { key: 'actions', label: 'Actions', sortable: false, searchable: false },
           ]"
           :rows="data.inspections || []"
           :row-link="(row) => String(row.href)"
         >
           <template #cell-status="{ row }">
             <DomainStatusBadge :value="String(row.status)" />
+          </template>
+          <template #cell-actions="{ row }">
+            <DomainRowActions
+              :row-id="String(row.id)"
+              :actions="[
+                { id: 'dispose', label: 'Dispose', permission: 'quality.disposition', hidden: !String(row.status).match(/pending|hold/i) },
+                { id: 'open', label: 'Open inspection' },
+              ]"
+              @select="navigateTo(String(row.href))"
+            />
           </template>
         </DomainDataTable>
       </DomainRecordBrowse>

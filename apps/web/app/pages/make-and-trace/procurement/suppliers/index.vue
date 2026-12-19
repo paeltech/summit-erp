@@ -10,6 +10,8 @@ const { data, pending, error, refresh } = await useAsyncData(
   { watch: [queryParams] },
 )
 
+const crud = ref<{ openEdit: (row: Record<string, unknown>) => void; remove: (row: Record<string, unknown>) => Promise<void> } | null>(null)
+
 const supplierFields = [
   { key: 'name', label: 'Name', type: 'text' as const, required: true },
   { key: 'terms', label: 'Terms', type: 'text' as const },
@@ -41,8 +43,21 @@ const supplierColumns = computed(() => {
   if ((data.value?.suppliers || []).some((row: { date?: string }) => row.date)) {
     columns.splice(1, 0, { key: 'date', label: 'Date' })
   }
+  columns.push({ key: 'actions', label: 'Actions', sortable: false, searchable: false })
   return columns
 })
+
+function supplierActions() {
+  return [
+    { id: 'edit', label: 'Edit', permission: 'procurement.write' },
+    { id: 'delete', label: 'Delete', permission: 'procurement.write', danger: true },
+  ]
+}
+
+async function onSupplierAction(row: Record<string, unknown>, action: string) {
+  if (action === 'edit') crud.value?.openEdit(row)
+  if (action === 'delete') await crud.value?.remove(row)
+}
 </script>
 
 <template>
@@ -66,6 +81,7 @@ const supplierColumns = computed(() => {
         />
         <UiButton variant="outline" size="sm" :disabled="pending" @click="refresh()">Refresh</UiButton>
         <DomainEntityCrudPanel
+          ref="crud"
           resource="suppliers"
           label="Supplier"
           :fields="supplierFields"
@@ -84,6 +100,9 @@ const supplierColumns = computed(() => {
     >
       <template #cell-status="{ row }">
         <DomainStatusBadge :value="String(row.status)" />
+      </template>
+      <template #cell-actions="{ row }">
+        <DomainRowActions :row-id="String(row.id)" :actions="supplierActions()" @select="onSupplierAction(row, $event)" />
       </template>
     </DomainDataTable>
   </div>

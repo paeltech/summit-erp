@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
-const { can } = useSession()
 const { queryParams } = useWorkspaceFilters('make')
 const { data, refresh } = await useAsyncData(
   () => `procurement-trips-${queryParams.value.range}`,
@@ -37,6 +36,30 @@ function canReceive(status: string) {
 }
 function canReschedule(status: string) {
   return status === 'Scheduled'
+}
+
+function tripActions(row: (typeof tripRows.value)[number]) {
+  return [
+    {
+      id: 'receive',
+      label: 'Receive',
+      permission: 'receiving.post',
+      hidden: !canReceive(String(row.status)),
+      testId: `trip-receive-${row.id}`,
+    },
+    {
+      id: 'reschedule',
+      label: 'Reschedule',
+      permission: 'procurement.write',
+      hidden: !canReschedule(String(row.status)),
+      testId: `trip-reschedule-${row.id}`,
+    },
+  ]
+}
+
+function onTripAction(row: (typeof tripRows.value)[number], action: string) {
+  if (action === 'receive') openReceive(row)
+  if (action === 'reschedule') openReschedule(row)
 }
 
 function openReceive(row: (typeof tripRows.value)[number]) {
@@ -122,10 +145,10 @@ async function submitReschedule() {
     <DomainDataTable
       :columns="[
         { key: 'id', label: 'Trip' },
+        { key: 'date', label: 'Date' },
         { key: 'supplier', label: 'Supplier' },
         { key: 'vehicle', label: 'Vehicle' },
         { key: 'driver', label: 'Driver' },
-        { key: 'date', label: 'Date' },
         { key: 'plannedQty', label: 'Quantity' },
         { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },
@@ -137,24 +160,12 @@ async function submitReschedule() {
         <DomainStatusBadge :value="String(row.status)" />
       </template>
       <template #cell-actions="{ row }">
-        <div class="flex flex-wrap gap-2" :data-testid="`trip-row-${row.id}`">
-          <UiButton
-            v-if="canReceive(String(row.status)) && can('receiving.post')"
-            size="sm"
-            :data-testid="`trip-receive-${row.id}`"
-            @click="openReceive(row)"
-          >
-            Receive
-          </UiButton>
-          <UiButton
-            v-if="canReschedule(String(row.status)) && can('procurement.write')"
-            size="sm"
-            variant="outline"
-            :data-testid="`trip-reschedule-${row.id}`"
-            @click="openReschedule(row)"
-          >
-            Reschedule
-          </UiButton>
+        <div :data-testid="`trip-row-${row.id}`">
+          <DomainRowActions
+            :row-id="String(row.id)"
+            :actions="tripActions(row)"
+            @select="onTripAction(row, $event)"
+          />
         </div>
       </template>
     </DomainDataTable>

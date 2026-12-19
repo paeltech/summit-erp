@@ -7,7 +7,11 @@ if (!user.value) await navigateTo('/auth/sign-in')
 const { queryParams } = useWorkspaceFilters('sell')
 const data = await api('/api/finance', { query: queryParams.value })
 
-const invoiceId = ref(data.invoices.find((i) => i.balance > 0)?.id || '')
+const route = useRoute()
+const requestedInvoice = typeof route.query.invoice === 'string' ? route.query.invoice : ''
+const invoiceId = ref(
+  data.invoices.some((i) => i.id === requestedInvoice) ? requestedInvoice : data.invoices.find((i) => i.balance > 0)?.id || '',
+)
 const amount = ref(0)
 const reference = ref('')
 const message = ref('')

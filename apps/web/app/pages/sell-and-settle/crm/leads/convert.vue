@@ -8,7 +8,13 @@ const { queryParams } = useWorkspaceFilters('sell')
 const data = await api('/api/crm', { query: queryParams.value })
 const router = useRouter()
 
-const leadId = ref(data.leads.find((l) => l.status !== 'Converted')?.id || '')
+const route = useRoute()
+const requestedLead = typeof route.query.lead === 'string' ? route.query.lead : ''
+const leadId = ref(
+  data.leads.some((l) => l.id === requestedLead && l.status !== 'Converted')
+    ? requestedLead
+    : data.leads.find((l) => l.status !== 'Converted')?.id || '',
+)
 const accountName = ref('')
 const opportunityName = ref('')
 const amount = ref(5_000_000)

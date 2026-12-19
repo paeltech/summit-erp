@@ -99,11 +99,23 @@ async function recordAttendance() {
   await refreshAttendance()
 }
 
-async function approveLeave() {
-  const pending = leave.value.find((row: { status: string }) => row.status === 'requested')
+async function approveLeave(id?: string) {
+  const pending = id
+    ? leave.value.find((row: { id: string; status: string }) => row.id === id)
+    : leave.value.find((row: { status: string }) => row.status === 'requested')
   if (!pending) return
   await api(`/api/hr/leave/${pending.id}/approve`, { method: 'POST', body: { action: 'approve' } })
   await refreshLeave()
+}
+
+async function rejectLeave(id: string) {
+  await api(`/api/hr/leave/${id}/approve`, { method: 'POST', body: { action: 'reject' } })
+  await refreshLeave()
+}
+
+async function onLeaveAction(row: Record<string, unknown>, action: string) {
+  if (action === 'approve') await approveLeave(String(row.id))
+  if (action === 'reject') await rejectLeave(String(row.id))
 }
 </script>
 
@@ -180,10 +192,22 @@ async function approveLeave() {
           { key: 'date', label: 'Date' },
           { key: 'status', label: 'Status' },
           { key: 'reason', label: 'Reason' },
+          { key: 'actions', label: 'Actions', sortable: false, searchable: false },
         ]"
         :rows="leave"
-      />
-      <UiButton data-testid="hr-approve-leave" class="mt-3" size="sm" :disabled="!can('hr.leave.approve')" @click="approveLeave">
+      >
+        <template #cell-actions="{ row }">
+          <DomainRowActions
+            :row-id="String(row.id)"
+            :actions="[
+              { id: 'approve', label: 'Approve', permission: 'hr.leave.approve', hidden: String(row.status) !== 'requested' },
+              { id: 'reject', label: 'Reject', permission: 'hr.leave.approve', hidden: String(row.status) !== 'requested', danger: true },
+            ]"
+            @select="onLeaveAction(row, $event)"
+          />
+        </template>
+      </DomainDataTable>
+      <UiButton data-testid="hr-approve-leave" class="mt-3" size="sm" :disabled="!can('hr.leave.approve')" @click="approveLeave()">
         Approve leave
       </UiButton>
     </UiCard>

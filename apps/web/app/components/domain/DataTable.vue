@@ -91,7 +91,7 @@ function cellText(row: T, key: string) {
             v-for="col in columns"
             :key="col.key"
             class="px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-muted"
-            :class="col.class"
+            :class="[col.class, col.key === 'actions' ? 'w-12 text-right' : '']"
           >
             <button
               v-if="col.sortable !== false"

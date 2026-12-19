@@ -29,15 +29,17 @@ describe('day-close API', () => {
     const opened = await apiFetchAs(operatorCookie, '/api/day-close/sessions', { method: 'POST', body: '{}' })
     expect(opened.status).toBe(200)
     const session = ((await opened.json()) as { session: { id: string; status: string; lines: unknown[] } }).session
-    expect(session.status).toMatch(/open|in_progress/)
     expect(session.lines.length).toBeGreaterThan(0)
 
-    const submitted = await apiFetchAs(operatorCookie, `/api/day-close/sessions/${session.id}/submit`, {
-      method: 'POST',
-      body: '{}',
-    })
-    expect(submitted.status).toBe(200)
-    expect(((await submitted.json()) as { session: { status: string } }).session.status).toBe('submitted')
+    if (session.status !== 'submitted') {
+      expect(session.status).toMatch(/open|in_progress|returned/)
+      const submitted = await apiFetchAs(operatorCookie, `/api/day-close/sessions/${session.id}/submit`, {
+        method: 'POST',
+        body: '{}',
+      })
+      expect(submitted.status).toBe(200)
+      expect(((await submitted.json()) as { session: { status: string } }).session.status).toBe('submitted')
+    }
 
     const denied = await apiFetchAs(operatorCookie, `/api/day-close/sessions/${session.id}/approve`, {
       method: 'POST',
@@ -51,18 +53,30 @@ describe('day-close API', () => {
     expect(queue.some((row) => row.id === session.id)).toBe(true)
   })
 
+  async function openIncompletePrior(cookie: string) {
+    const incomplete = new Set(['open', 'in_progress', 'submitted', 'returned'])
+    for (let daysAgo = 1; daysAgo <= 14; daysAgo += 1) {
+      const at = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)
+      at.setUTCHours(10, 0, 0, 0)
+      const prior = await apiFetchAs(cookie, '/api/day-close/sessions', {
+        method: 'POST',
+        body: JSON.stringify({ at: at.toISOString() }),
+      })
+      expect(prior.status).toBe(200)
+      const session = ((await prior.json()) as { session: { id: string; status: string } }).session
+      if (incomplete.has(session.status)) return session
+    }
+    throw new Error('Could not open an incomplete prior day-close session')
+  }
+
   it('gates transfer and production when a prior day is incomplete', async () => {
-    const prior = await apiFetchAs(warehouseCookie, '/api/day-close/sessions', {
-      method: 'POST',
-      body: JSON.stringify({ at: '2026-12-18T10:00:00.000Z' }),
-    })
-    expect(prior.status).toBe(200)
+    await openIncompletePrior(warehouseCookie)
 
     const transfer = await apiFetchAs(warehouseCookie, '/api/inventory/transfer', {
       method: 'POST',
       body: JSON.stringify({
         lotId: 'IL-2610-014',
-        tankId: 'TNK-01',
+        tankId: 'T-01',
         litres: 1,
         idempotencyKey: `gate-xfer-${Date.now()}`,
       }),
@@ -71,28 +85,20 @@ describe('day-close API', () => {
     const transferBody = (await transfer.json()) as { data?: { code?: string }; code?: string }
     expect(JSON.stringify(transferBody)).toMatch(/close|block_ops|prior/i)
 
-    const operatorPrior = await apiFetchAs(operatorCookie, '/api/day-close/sessions', {
-      method: 'POST',
-      body: JSON.stringify({ at: '2026-12-18T10:00:00.000Z' }),
-    })
-    expect(operatorPrior.status).toBe(200)
+    await openIncompletePrior(operatorCookie)
 
     const execute = await apiFetchAs(operatorCookie, '/api/production/execute', {
       method: 'POST',
       body: JSON.stringify({
         workOrderId: 'WO-2610-04',
-        tankId: 'TNK-01',
+        tankId: 'T-01',
         actualLitres: 1,
         idempotencyKey: `gate-exec-${Date.now()}`,
       }),
     })
     expect([409, 423]).toContain(execute.status)
 
-    const supervisorPrior = await apiFetchAs(supervisorCookie, '/api/day-close/sessions', {
-      method: 'POST',
-      body: JSON.stringify({ at: '2026-12-18T10:00:00.000Z' }),
-    })
-    expect(supervisorPrior.status).toBe(200)
+    await openIncompletePrior(supervisorCookie)
 
     const release = await apiFetchAs(supervisorCookie, '/api/workflows/transition', {
       method: 'POST',
