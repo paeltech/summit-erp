@@ -23,9 +23,25 @@ const suppliers = computed(() => {
   const status = filters.value.status
   return rows.filter((s) => {
     if (status && status !== 'all' && s.status !== status) return false
-    if (q && !`${s.name} ${s.id} ${s.terms}`.toLowerCase().includes(q)) return false
+    if (q && !`${s.name} ${s.id} ${s.terms} ${s.suppliesSummary || ''} ${(s.supplies || []).join(' ')}`.toLowerCase().includes(q)) {
+      return false
+    }
     return true
   })
+})
+
+const supplierColumns = computed(() => {
+  const columns = [
+    { key: 'name', label: 'Supplier' },
+    { key: 'suppliesSummary', label: 'Supplies' },
+    { key: 'terms', label: 'Terms' },
+    { key: 'leadDays', label: 'Lead days' },
+    { key: 'status', label: 'Status' },
+  ]
+  if ((data.value?.suppliers || []).some((row: { date?: string }) => row.date)) {
+    columns.splice(1, 0, { key: 'date', label: 'Date' })
+  }
+  return columns
 })
 </script>
 
@@ -62,12 +78,7 @@ const suppliers = computed(() => {
     <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <DomainDataTable
       v-else
-      :columns="[
-        { key: 'name', label: 'Supplier' },
-        { key: 'terms', label: 'Terms' },
-        { key: 'leadDays', label: 'Lead days' },
-        { key: 'status', label: 'Status' },
-      ]"
+      :columns="supplierColumns"
       :rows="suppliers"
       :row-link="(row) => `/make-and-trace/procurement/suppliers/${row.id}`"
     >

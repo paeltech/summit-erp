@@ -16,6 +16,7 @@ const orders = computed(() =>
       }),
     ),
 )
+const supplies = computed(() => supplier.value?.supplies || [])
 </script>
 
 <template>
@@ -35,6 +36,13 @@ const orders = computed(() =>
         <p class="font-medium">{{ orders.length }}</p>
       </UiCard>
     </div>
+    <UiCard class="p-4">
+      <p class="text-xs text-muted">Supplies</p>
+      <ul v-if="supplies.length" class="mt-2 space-y-1 text-sm">
+        <li v-for="item in supplies" :key="item">{{ item }}</li>
+      </ul>
+      <p v-else class="mt-2 text-sm text-muted">No purchase history yet.</p>
+    </UiCard>
     <DomainDataTable
       :columns="[
         { key: 'id', label: 'PO' },

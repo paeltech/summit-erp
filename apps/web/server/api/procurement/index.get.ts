@@ -21,6 +21,7 @@ import {
 import { activeOptions } from '../../domain/config'
 import { purchaseOrderDate, receiptDate, requisitionDate, tripDate } from '../../domain/dates'
 import { productIdForTrip, resolveItemUom } from '../../domain/measure'
+import { supplierStoredDate, supplierSupplies } from '../../domain/supplies'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -219,7 +220,15 @@ export default defineEventHandler(async (event) => {
         postedAt: receiptDate(store, r),
       }
     }),
-    suppliers: store.suppliers,
+    suppliers: store.suppliers.map((supplier) => {
+      const supplies = supplierSupplies(store, supplier.id)
+      const date = supplierStoredDate(supplier as unknown as Record<string, unknown>)
+      return {
+        ...supplier,
+        ...supplies,
+        ...(date ? { date } : {}),
+      }
+    }),
     products: store.products,
   }
 })
