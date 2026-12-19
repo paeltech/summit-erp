@@ -5,8 +5,10 @@ const data = await api('/api/procurement')
 const pendingTrips = computed(() => data.trips.filter((t) => t.status !== 'Received'))
 const tripId = ref(pendingTrips.value[0]?.id || '')
 const supplierLot = ref('')
-const dispatchedLitres = ref(1000)
-const measuredLitres = ref(1000)
+const dispatchedQty = ref(1000)
+const measuredQty = ref(1000)
+const selectedTrip = computed(() => pendingTrips.value.find((t) => t.id === tripId.value))
+const measure = computed(() => measureLabel(selectedTrip.value?.uom))
 const evidence = ref('')
 const message = ref('')
 const error = ref('')
@@ -22,8 +24,10 @@ async function submit() {
       body: {
         tripId: tripId.value,
         supplierLot: supplierLot.value,
-        dispatchedLitres: dispatchedLitres.value,
-        measuredLitres: measuredLitres.value,
+        dispatchedQty: dispatchedQty.value,
+        measuredQty: measuredQty.value,
+        dispatchedLitres: dispatchedQty.value,
+        measuredLitres: measuredQty.value,
         evidence: evidence.value || undefined,
         idempotencyKey: `recv-${tripId.value}-${Date.now()}`,
       },
@@ -42,7 +46,7 @@ async function submit() {
   <div class="space-y-4">
     <DomainPageHeader
       title="Receive delivery"
-      subtitle="Shop-floor capture — weighbridge litres and supplier lot; posts GRN and QC hold."
+      subtitle="Shop-floor capture — measured quantity, measure, and supplier lot; posts GRN and QC hold."
     />
     <UiCard class="max-w-xl p-4 md:p-5">
       <form class="space-y-3.5" @submit.prevent="submit">
@@ -62,14 +66,15 @@ async function submit() {
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
           <div class="space-y-1.5">
-            <UiLabel for="disp">Dispatched litres</UiLabel>
-            <UiInput id="disp" v-model.number="dispatchedLitres" type="number" min="1" required class="h-10" />
+            <UiLabel for="disp">Dispatched quantity</UiLabel>
+            <UiInput id="disp" v-model.number="dispatchedQty" type="number" min="1" required class="h-10" />
           </div>
           <div class="space-y-1.5">
-            <UiLabel for="meas">Measured litres</UiLabel>
-            <UiInput id="meas" v-model.number="measuredLitres" type="number" min="1" required class="h-10" />
+            <UiLabel for="meas">Measured quantity</UiLabel>
+            <UiInput id="meas" v-model.number="measuredQty" type="number" min="1" required class="h-10" />
           </div>
         </div>
+        <p class="text-xs text-muted">Measure: {{ measure || '—' }}</p>
         <div class="space-y-1.5">
           <UiLabel for="evidence">Evidence (filename)</UiLabel>
           <UiInput id="evidence" v-model="evidence" placeholder="weighbridge-slip.pdf" class="h-10" />

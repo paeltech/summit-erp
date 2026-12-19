@@ -10,6 +10,15 @@ const { data, pending, error, refresh } = await useAsyncData(
   { watch: [queryParams] },
 )
 
+const purchaseOrderRows = computed(() =>
+  (data.value?.purchaseOrders || []).map((row) =>
+    withMeasure({
+      ...row,
+      plannedQty: row.plannedQty ?? row.plannedLitres ?? 0,
+    }),
+  ),
+)
+
 const poFields = [
   { key: 'supplierId', label: 'Supplier ID', type: 'text' as const, required: true },
   { key: 'productId', label: 'Product ID', type: 'text' as const, required: true },
@@ -55,17 +64,19 @@ const poFields = [
           @saved="refresh()"
         />
       </template>
-    </DomainPageHeader>    <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
+    </DomainPageHeader>
+    <div v-if="error" class="text-sm text-status-danger-fg">{{ error.message }}</div>
     <DomainDataTable
       v-else-if="data"
       :columns="[
         { key: 'id', label: 'PO' },
         { key: 'supplier', label: 'Supplier' },
         { key: 'product', label: 'Product' },
-        { key: 'plannedLitres', label: 'Litres' },
+        { key: 'plannedQty', label: 'Quantity' },
+        { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },
       ]"
-      :rows="data.purchaseOrders"
+      :rows="purchaseOrderRows"
       :row-link="(row) => `/make-and-trace/procurement/purchase-orders/${row.id}`"
     >
       <template #cell-status="{ row }">

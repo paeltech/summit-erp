@@ -5,6 +5,7 @@ const route = useRoute()
 const data = await api('/api/procurement')
 const po = computed(() => data.purchaseOrders.find((p) => p.id === route.params.id))
 const trips = computed(() => data.trips.filter((t) => t.purchaseOrderId === route.params.id))
+const lineRows = computed(() => (po.value?.lines || []).map((line) => withMeasure(line)))
 const supplier = computed(() => data.suppliers.find((s) => s.id === po.value?.supplierId))
 const localStatus = ref('')
 
@@ -27,7 +28,7 @@ function onTransitioned(payload: { to: string }) {
     <DomainPageHeader
       :entity-label="po.id"
       :title="po.id"
-      :subtitle="`${po.product} · ${po.plannedQty} ${po.uom} planned${po.lineCount > 1 ? ` · ${po.lineCount} lines` : ''}`"
+      :subtitle="`${po.product} · ${po.plannedQty} ${measureLabel(po.uom)} planned${po.lineCount > 1 ? ` · ${po.lineCount} lines` : ''}`"
     >
       <template #actions>
         <DomainWorkflowActions
@@ -64,11 +65,11 @@ function onTransitioned(payload: { to: string }) {
         :columns="[
           { key: 'product', label: 'Material' },
           { key: 'category', label: 'Category' },
-          { key: 'plannedQty', label: 'Qty' },
-          { key: 'uom', label: 'UoM' },
+          { key: 'plannedQty', label: 'Quantity' },
+          { key: 'measure', label: 'Measure' },
           { key: 'unitCost', label: 'Unit cost' },
         ]"
-        :rows="po.lines"
+        :rows="lineRows"
       />
     </UiCard>
     <UiCard class="p-4">

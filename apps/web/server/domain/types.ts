@@ -517,6 +517,7 @@ export type DayCloseLine = {
   sourceId: string
   expectedQty: number
   actualQty: number
+  uom?: string
   expectedAdjustReason?: string
   note?: string
 }

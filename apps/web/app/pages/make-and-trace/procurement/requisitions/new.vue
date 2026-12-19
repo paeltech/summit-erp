@@ -4,7 +4,9 @@ definePageMeta({ layout: 'app' })
 const data = await api('/api/procurement')
 const supplierId = ref(data.suppliers[0]?.id || '')
 const productId = ref(data.suppliers.length ? data.purchaseOrders[0]?.productId || 'p-red' : 'p-red')
-const plannedLitres = ref(5000)
+const plannedQty = ref(5000)
+const selectedProduct = computed(() => (data.products || []).find((p) => p.id === productId.value))
+const measure = computed(() => measureLabel(selectedProduct.value?.uom))
 const error = ref('')
 const saving = ref(false)
 
@@ -17,7 +19,8 @@ async function submit() {
       body: {
         supplierId: supplierId.value,
         productId: productId.value,
-        plannedLitres: plannedLitres.value,
+        plannedQty: plannedQty.value,
+        plannedLitres: plannedQty.value,
         idempotencyKey: `req-${Date.now()}`,
       },
     })
@@ -32,7 +35,7 @@ async function submit() {
 
 <template>
   <div class="space-y-6">
-    <DomainPageHeader title="New requisition" subtitle="Draft a bulk intake request." />
+    <DomainPageHeader title="New requisition" subtitle="Draft an intake request for wine, packaging, or ingredients." />
     <UiCard class="max-w-lg p-6">
       <form class="space-y-4" @submit.prevent="submit">
         <div class="space-y-2">
@@ -44,14 +47,13 @@ async function submit() {
         <div class="space-y-2">
           <UiLabel for="product">Product</UiLabel>
           <select id="product" v-model="productId" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
-            <option value="p-red">Summit Reserve Wine – Red Blend</option>
-            <option value="p-white">Summit White Joy</option>
-            <option value="p-juice">Summit Mango Juice</option>
+            <option v-for="p in data.products || []" :key="p.id" :value="p.id">{{ p.name }}</option>
           </select>
         </div>
         <div class="space-y-2">
-          <UiLabel for="litres">Planned litres</UiLabel>
-          <UiInput id="litres" v-model.number="plannedLitres" type="number" min="1" required />
+          <UiLabel for="qty">Quantity</UiLabel>
+          <UiInput id="qty" v-model.number="plannedQty" type="number" min="1" required />
+          <p class="text-xs text-muted">Measure: {{ measure || '—' }}</p>
         </div>
         <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
         <UiButton type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Create draft' }}</UiButton>

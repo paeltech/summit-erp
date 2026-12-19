@@ -1,4 +1,5 @@
 import { loadErpStoreFromDb, saveErpStoreToDb, seedErpStoreToDb } from '../db/repository'
+import { productIdForTrip, resolveItemUom } from './measure'
 import { getDb, isDemoMode } from '../utils/db'
 import { createSeedRoles } from './roles'
 import { createSeedStore, SEED_VERSION } from './seed'
@@ -128,6 +129,70 @@ function mergeMissingSeedAccess(store: ErpStore) {
     if (!store.leads.some((row) => row.id === lead.id || row.email.toLowerCase() === lead.email.toLowerCase())) {
       store.leads.push(lead)
       changed = true
+    }
+  }
+  for (const product of store.products) {
+    if (product.uom) continue
+    const seeded = seed.products.find((row) => row.id === product.id)
+    if (seeded?.uom) {
+      product.uom = seeded.uom
+      changed = true
+    }
+  }
+  for (const row of store.requisitions) {
+    if (!row.uom) {
+      const uom = resolveItemUom(store, row.productId)
+      if (uom) {
+        row.uom = uom
+        changed = true
+      }
+    }
+    for (const line of row.lines || []) {
+      if (!line.uom) {
+        const uom = resolveItemUom(store, line.productId)
+        if (uom) {
+          line.uom = uom
+          changed = true
+        }
+      }
+    }
+  }
+  for (const row of store.purchaseOrders) {
+    if (!row.uom) {
+      const uom = resolveItemUom(store, row.productId)
+      if (uom) {
+        row.uom = uom
+        changed = true
+      }
+    }
+    for (const line of row.lines || []) {
+      if (!line.uom) {
+        const uom = resolveItemUom(store, line.productId)
+        if (uom) {
+          line.uom = uom
+          changed = true
+        }
+      }
+    }
+  }
+  for (const row of store.trips) {
+    if (!row.uom) {
+      const po = store.purchaseOrders.find((item) => item.id === row.purchaseOrderId)
+      const uom = resolveItemUom(store, po?.productId, po?.uom)
+      if (uom) {
+        row.uom = uom
+        changed = true
+      }
+    }
+  }
+  for (const row of store.receipts) {
+    if (!row.uom) {
+      const trip = store.trips.find((item) => item.id === row.tripId)
+      const uom = resolveItemUom(store, productIdForTrip(store, row.tripId), trip?.uom)
+      if (uom) {
+        row.uom = uom
+        changed = true
+      }
     }
   }
   return changed

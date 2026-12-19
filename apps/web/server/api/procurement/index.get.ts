@@ -19,6 +19,7 @@ import {
   parseDashboardFilters,
 } from '../../domain/filters'
 import { activeOptions } from '../../domain/config'
+import { productIdForTrip, resolveItemUom } from '../../domain/measure'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -143,7 +144,7 @@ export default defineEventHandler(async (event) => {
           ...r,
           plannedQty: r.plannedQty ?? r.plannedLitres ?? 0,
           plannedLitres: r.plannedQty ?? r.plannedLitres ?? 0,
-          uom: r.uom || product?.uom || 'L',
+          uom: resolveItemUom(store, r.productId, r.uom),
           category: product?.family || '',
           itemType: product?.itemType || 'finished_good',
           supplier: supplierName(r.supplierId),
@@ -167,6 +168,7 @@ export default defineEventHandler(async (event) => {
           const lineProduct = store.products.find((x) => x.id === line.productId)
           return {
             ...line,
+            uom: resolveItemUom(store, line.productId, line.uom),
             product: productName(line.productId),
             category: lineProduct?.family || '',
             itemType: lineProduct?.itemType || 'finished_good',
@@ -176,7 +178,7 @@ export default defineEventHandler(async (event) => {
           ...p,
           plannedQty: p.plannedQty ?? p.plannedLitres ?? 0,
           plannedLitres: p.plannedQty ?? p.plannedLitres ?? 0,
-          uom: p.uom || product?.uom || 'L',
+          uom: resolveItemUom(store, p.productId, p.uom),
           category: product?.family || '',
           itemType: product?.itemType || 'finished_good',
           lineCount: lines.length,
@@ -185,20 +187,28 @@ export default defineEventHandler(async (event) => {
           product: productName(p.productId),
         }
       }),
-    trips: tripsInScope.map((t) => ({
-      ...t,
-      plannedQty: t.plannedQty ?? t.plannedLitres ?? 0,
-      plannedLitres: t.plannedQty ?? t.plannedLitres ?? 0,
-      uom: t.uom || 'L',
-      supplier: supplierName(t.supplierId),
-    })),
-    receipts: receiptsInScope.map((r) => ({
-      ...r,
-      measuredQty: qty(r.measuredQty, r.measuredLitres),
-      varianceQty: qty(r.varianceQty, r.varianceLitres),
-      measuredLitres: qty(r.measuredQty, r.measuredLitres),
-      varianceLitres: qty(r.varianceQty, r.varianceLitres),
-    })),
+    trips: tripsInScope.map((t) => {
+      const po = store.purchaseOrders.find((p) => p.id === t.purchaseOrderId)
+      return {
+        ...t,
+        plannedQty: t.plannedQty ?? t.plannedLitres ?? 0,
+        plannedLitres: t.plannedQty ?? t.plannedLitres ?? 0,
+        uom: resolveItemUom(store, po?.productId, t.uom || po?.uom),
+        supplier: supplierName(t.supplierId),
+      }
+    }),
+    receipts: receiptsInScope.map((r) => {
+      const trip = store.trips.find((t) => t.id === r.tripId)
+      const po = trip ? store.purchaseOrders.find((p) => p.id === trip.purchaseOrderId) : undefined
+      return {
+        ...r,
+        measuredQty: qty(r.measuredQty, r.measuredLitres),
+        varianceQty: qty(r.varianceQty, r.varianceLitres),
+        measuredLitres: qty(r.measuredQty, r.measuredLitres),
+        varianceLitres: qty(r.varianceQty, r.varianceLitres),
+        uom: resolveItemUom(store, productIdForTrip(store, r.tripId) || po?.productId, r.uom || trip?.uom || po?.uom),
+      }
+    }),
     suppliers: store.suppliers,
     products: store.products,
   }

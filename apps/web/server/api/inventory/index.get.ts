@@ -100,6 +100,7 @@ export default defineEventHandler(async (event) => {
         physical: l.quantities.physical,
         eligible: l.quantities.eligible,
         available: l.quantities.available,
+        uom: product?.uom || '',
         receiptId: l.receiptId,
       }
     }),

@@ -6,7 +6,9 @@ const openPos = computed(() => data.purchaseOrders.filter((p) => p.status !== 'C
 const purchaseOrderId = ref(openPos.value[0]?.id || '')
 const vehicle = ref('T 000 ABC')
 const driver = ref('')
-const plannedLitres = ref(1000)
+const plannedQty = ref(1000)
+const selectedPo = computed(() => openPos.value.find((po) => po.id === purchaseOrderId.value))
+const measure = computed(() => measureLabel(selectedPo.value?.uom))
 const eta = ref(new Date(Date.now() + 86400000).toISOString().slice(0, 16))
 const error = ref('')
 const saving = ref(false)
@@ -21,7 +23,8 @@ async function submit() {
         purchaseOrderId: purchaseOrderId.value,
         vehicle: vehicle.value,
         driver: driver.value,
-        plannedLitres: plannedLitres.value,
+        plannedQty: plannedQty.value,
+        plannedLitres: plannedQty.value,
         eta: new Date(eta.value).toISOString(),
         idempotencyKey: `trip-${Date.now()}`,
       },
@@ -37,7 +40,7 @@ async function submit() {
 
 <template>
   <div class="space-y-6">
-    <DomainPageHeader title="Schedule inbound trip" subtitle="Link a tanker movement to an open purchase order." />
+    <DomainPageHeader title="Schedule inbound trip" subtitle="Link an inbound movement to an open purchase order." />
     <UiCard class="max-w-lg p-6">
       <form class="space-y-4" @submit.prevent="submit">
         <div class="space-y-2">
@@ -55,8 +58,9 @@ async function submit() {
           <UiInput id="driver" v-model="driver" required />
         </div>
         <div class="space-y-2">
-          <UiLabel for="litres">Planned litres</UiLabel>
-          <UiInput id="litres" v-model.number="plannedLitres" type="number" min="1" required />
+          <UiLabel for="qty">Quantity</UiLabel>
+          <UiInput id="qty" v-model.number="plannedQty" type="number" min="1" required />
+          <p class="text-xs text-muted">Measure: {{ measure || '—' }}</p>
         </div>
         <div class="space-y-2">
           <UiLabel for="eta">ETA</UiLabel>

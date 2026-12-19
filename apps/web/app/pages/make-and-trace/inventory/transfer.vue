@@ -5,7 +5,10 @@ const inventory = await api('/api/inventory')
 const eligibleLots = computed(() => inventory.stock.filter((l) => ['Released', 'Partially Released'].includes(l.qcStatus)))
 const lotId = ref(eligibleLots.value[0]?.id || inventory.stock[0]?.id || '')
 const tankId = ref(inventory.tanks[0]?.id || '')
-const litres = ref(500)
+const quantity = ref(500)
+const selectedLot = computed(() => inventory.stock.find((l) => l.id === lotId.value))
+const measure = computed(() => measureLabel(selectedLot.value?.uom))
+const quantityLabel = computed(() => (measure.value === 'litres' ? 'Litres' : 'Quantity'))
 const error = ref('')
 const saving = ref(false)
 const gateOpen = ref(false)
@@ -24,7 +27,7 @@ async function submit() {
       body: {
         lotId: lotId.value,
         tankId: tankId.value,
-        litres: litres.value,
+        litres: quantity.value,
         idempotencyKey: `xfer-${Date.now()}`,
       },
     })
@@ -46,7 +49,7 @@ async function submit() {
         <div class="space-y-2">
           <UiLabel for="lot">Incoming lot</UiLabel>
           <select id="lot" v-model="lotId" class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
-            <option v-for="l in inventory.stock" :key="l.id" :value="l.id">{{ l.id }} · {{ l.product }} ({{ l.available }} L avail)</option>
+            <option v-for="l in inventory.stock" :key="l.id" :value="l.id">{{ l.id }} · {{ l.product }} ({{ l.available }} {{ measureLabel(l.uom) }} avail)</option>
           </select>
         </div>
         <div class="space-y-2">
@@ -56,8 +59,9 @@ async function submit() {
           </select>
         </div>
         <div class="space-y-2">
-          <UiLabel for="litres">Litres</UiLabel>
-          <UiInput id="litres" v-model.number="litres" type="number" min="1" required />
+          <UiLabel for="qty">{{ quantityLabel }}</UiLabel>
+          <UiInput id="qty" v-model.number="quantity" type="number" min="1" required />
+          <p v-if="measure && measure !== 'litres'" class="text-xs text-muted">Measure: {{ measure }}</p>
         </div>
         <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
         <UiButton type="submit" :disabled="saving">{{ saving ? 'Transferring…' : 'Post transfer' }}</UiButton>

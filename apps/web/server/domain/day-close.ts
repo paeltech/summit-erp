@@ -9,6 +9,7 @@ import type {
   WorkOrder,
 } from './types'
 import { newId } from '../utils/posting'
+import { resolveItemUom } from './measure'
 
 const INCOMPLETE: DayCloseSessionStatus[] = ['open', 'in_progress', 'submitted', 'returned']
 const EDITABLE: DayCloseSessionStatus[] = ['open', 'in_progress', 'returned']
@@ -78,15 +79,33 @@ function isIdOnlyWorkOrderLabel(label: string, sourceId: string) {
   return !trimmed || trimmed === sourceId || trimmed === `WO ${sourceId}`
 }
 
+function dayCloseLineUom(store: ErpStore, line: DayCloseLine) {
+  if (line.uom) return line.uom
+  if (line.sourceType === 'workOrder') {
+    const workOrder = store.workOrders.find((row) => row.id === line.sourceId)
+    return resolveItemUom(store, workOrder?.productId)
+  }
+  if (line.sourceType === 'pick') return 'case'
+  if (line.sourceType === 'qc') {
+    const inspection = store.inspections.find((row) => row.id === line.sourceId)
+    const incoming = store.incomingLots.find((row) => row.id === inspection?.lotId)
+    const finished = store.finishedLots.find((row) => row.id === inspection?.lotId)
+    return resolveItemUom(store, incoming?.productId || finished?.productId)
+  }
+  if (line.sourceType === 'roster') return 'count'
+  return ''
+}
+
 export function enrichDayCloseSessionLabels(store: ErpStore, session: DayCloseSession): DayCloseSession {
   return {
     ...session,
     lines: session.lines.map((line) => {
-      if (line.sourceType !== 'workOrder') return line
+      const uom = dayCloseLineUom(store, line)
+      if (line.sourceType !== 'workOrder') return { ...line, uom }
       const workOrder = store.workOrders.find((row) => row.id === line.sourceId)
-      if (!workOrder) return line
-      if (!isIdOnlyWorkOrderLabel(line.label, line.sourceId)) return line
-      return { ...line, label: workOrderCloseLabel(store, workOrder) }
+      if (!workOrder) return { ...line, uom }
+      if (!isIdOnlyWorkOrderLabel(line.label, line.sourceId)) return { ...line, uom }
+      return { ...line, uom, label: workOrderCloseLabel(store, workOrder) }
     }),
   }
 }

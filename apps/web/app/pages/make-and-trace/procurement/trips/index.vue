@@ -2,6 +2,14 @@
 const api = useApiFetch()
 definePageMeta({ layout: 'app' })
 const data = await api('/api/procurement')
+const tripRows = computed(() =>
+  (data.trips || []).map((row) =>
+    withMeasure({
+      ...row,
+      plannedQty: row.plannedQty ?? row.plannedLitres ?? 0,
+    }),
+  ),
+)
 </script>
 
 <template>
@@ -19,10 +27,11 @@ const data = await api('/api/procurement')
         { key: 'supplier', label: 'Supplier' },
         { key: 'vehicle', label: 'Vehicle' },
         { key: 'driver', label: 'Driver' },
-        { key: 'plannedLitres', label: 'Litres' },
+        { key: 'plannedQty', label: 'Quantity' },
+        { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },
       ]"
-      :rows="data.trips"
+      :rows="tripRows"
     >
       <template #cell-status="{ row }">
         <DomainStatusBadge :value="String(row.status)" />

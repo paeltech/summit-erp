@@ -4,7 +4,16 @@ definePageMeta({ layout: 'app' })
 const route = useRoute()
 const data = await api('/api/procurement')
 const supplier = computed(() => data.suppliers.find((s) => s.id === route.params.id))
-const orders = computed(() => data.purchaseOrders.filter((p) => p.supplierId === route.params.id))
+const orders = computed(() =>
+  data.purchaseOrders
+    .filter((p) => p.supplierId === route.params.id)
+    .map((row) =>
+      withMeasure({
+        ...row,
+        plannedQty: row.plannedQty ?? row.plannedLitres ?? 0,
+      }),
+    ),
+)
 </script>
 
 <template>
@@ -28,7 +37,8 @@ const orders = computed(() => data.purchaseOrders.filter((p) => p.supplierId ===
       :columns="[
         { key: 'id', label: 'PO' },
         { key: 'product', label: 'Product' },
-        { key: 'plannedLitres', label: 'Litres' },
+        { key: 'plannedQty', label: 'Quantity' },
+        { key: 'measure', label: 'Measure' },
         { key: 'status', label: 'Status' },
       ]"
       :rows="orders"

@@ -10,6 +10,7 @@ const { data, refresh: refreshReview } = await useAsyncData('day-close-review', 
 const sessions = computed(() => data.value?.sessions || [])
 const incomplete = computed(() => data.value?.incomplete || [])
 const selected = computed(() => sessions.value[0])
+const selectedLines = computed(() => (selected.value?.lines || []).map((line: { uom?: string }) => withMeasure(line)))
 
 async function approve() {
   if (!selected.value) return
@@ -46,8 +47,9 @@ async function waive() {
           { key: 'label', label: 'Line' },
           { key: 'expectedQty', label: 'Expected' },
           { key: 'actualQty', label: 'Actual' },
+          { key: 'measure', label: 'Measure' },
         ]"
-        :rows="selected.lines || []"
+        :rows="selectedLines"
       />
       <UiButton data-testid="day-close-approve" @click="approve">Approve</UiButton>
     </UiCard>

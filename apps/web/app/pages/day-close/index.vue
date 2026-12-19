@@ -8,6 +8,7 @@ if (user.value?.role === 'cms_editor') await navigateTo('/auth/access-denied')
 
 const { data, refresh: refreshSession } = await useAsyncData('day-close-mine', () => api('/api/day-close/sessions/mine'))
 const session = computed(() => data.value?.current)
+const lineRows = computed(() => (session.value?.lines || []).map((line: { uom?: string }) => withMeasure(line)))
 const reason = ref('')
 const errorMessage = ref('')
 const expectedDraft = reactive<Record<string, number>>({})
@@ -85,8 +86,9 @@ async function submitSession() {
           { key: 'label', label: 'Line' },
           { key: 'expectedQty', label: 'Expected' },
           { key: 'actualQty', label: 'Actual' },
+          { key: 'measure', label: 'Measure' },
         ]"
-        :rows="session.lines"
+        :rows="lineRows"
       >
         <template #cell-expectedQty="{ row }">
           <UiInput
