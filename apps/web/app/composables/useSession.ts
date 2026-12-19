@@ -15,7 +15,8 @@ export function useSession() {
   const config = useRuntimeConfig()
   const demoMode = computed(() => config.public.demoMode === true)
 
-  async function refresh() {
+  async function refresh(force = false) {
+    if (!force && user.value) return
     pending.value = true
     try {
       // useRequestFetch forwards the incoming Cookie header during SSR so
@@ -47,7 +48,7 @@ export function useSession() {
     if (error) {
       throw new Error(error.message || 'Sign-in failed')
     }
-    await refresh()
+    await refresh(true)
     if (!user.value) throw new Error('Signed in but session was not established')
     return user.value
   }

@@ -1,7 +1,8 @@
 import { createBetterAuth } from '../../auth'
 import { isDemoMode } from '../../utils/db'
+import { rememberSessionUserFromAuthResponse } from '../../utils/session'
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const auth = createBetterAuth()
   if (isDemoMode() || !auth) {
     throw createError({
@@ -9,5 +10,7 @@ export default defineEventHandler((event) => {
       statusMessage: 'Better Auth is disabled while DEMO_MODE is true or DATABASE_URL is missing',
     })
   }
-  return auth.handler(toWebRequest(event))
+  const response = await auth.handler(toWebRequest(event))
+  await rememberSessionUserFromAuthResponse(event, response)
+  return response
 })
