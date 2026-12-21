@@ -208,7 +208,7 @@ const workOrderRows = computed(() =>
         </UiFormField>
         <UiFormField>
           <UiLabel for="wo-target-qty">Quantity</UiLabel>
-          <UiInput id="wo-target-qty" data-testid="wo-target-qty" v-model.number="form.targetQty" type="number" min="0.0001" />
+          <UiInput id="wo-target-qty" data-testid="wo-target-qty" v-model.number="form.targetQty" type="number" min="0.0001" step="any" />
           <p class="text-xs text-muted">Measure: {{ targetMeasure || '—' }}</p>
         </UiFormField>
         <div v-if="plannedInputs.length" class="rounded-md border border-border p-3">

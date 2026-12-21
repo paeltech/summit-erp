@@ -207,6 +207,20 @@ describe('work order create UI', () => {
     })
   })
 
+  it('keeps the default quantity submittable in a native browser form', async () => {
+    const wrapper = await mountSuspended(ProductionPage, { attachTo: document.body })
+    await flushPromises()
+    await wrapper.get('[data-testid="wo-create"]').trigger('click')
+    await flushPromises()
+
+    const qty = document.body.querySelector('[data-testid="wo-target-qty"]') as HTMLInputElement
+    const form = document.body.querySelector('[data-testid="wo-create-form"]') as HTMLFormElement
+    expect(qty.value).toBe('1000')
+    expect(qty.step).toBe('any')
+    expect(qty.checkValidity()).toBe(true)
+    expect(form.checkValidity()).toBe(true)
+  })
+
   it('hides create for an operator and keeps role-limited row actions', async () => {
     setRole('operator', ['production.read', 'production.execute'])
     const wrapper = await mountSuspended(ProductionPage, { attachTo: document.body })
