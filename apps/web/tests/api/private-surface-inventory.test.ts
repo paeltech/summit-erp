@@ -10,6 +10,7 @@ const CURRENT_PRIVATE_ROUTES: Array<{ method: string; path: string; area: string
   { method: 'GET', path: '/api/inventory', area: 'inventory' },
   { method: 'POST', path: '/api/inventory/transfer', area: 'inventory' },
   { method: 'GET', path: '/api/production', area: 'production' },
+  { method: 'POST', path: '/api/production/work-orders', area: 'production' },
   { method: 'GET', path: '/api/crm', area: 'CRM' },
   { method: 'GET', path: '/api/finance', area: 'finance' },
   { method: 'GET', path: '/api/workforce', area: 'workforce' },

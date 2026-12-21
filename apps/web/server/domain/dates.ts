@@ -40,7 +40,7 @@ export function incomingLotDate(store: ErpStore, lotId: string) {
 
 export function workOrderDate(store: ErpStore, workOrderId: string) {
   const workOrder = store.workOrders.find((row) => row.id === workOrderId)
-  return firstDate(workOrder?.closedAt, eventDate(store, workOrderId))
+  return firstDate(workOrder?.closedAt, workOrder?.createdAt, eventDate(store, workOrderId))
 }
 
 export function finishedLotDate(store: ErpStore, lotId: string) {
