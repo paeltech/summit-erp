@@ -314,6 +314,11 @@ export type WorkOrder = {
   definitionVersion: number
   targetLitres: number
   status: string
+  /** Product master name, or an operator note for this job. */
+  description?: string
+  /** Primary output unit from the work definition / product master. */
+  uom?: string
+  createdAt?: string
   /** Planned / actual multi-input consumption. */
   inputs?: WorkOrderInput[]
   /** Planned / actual multi-output yields. */

@@ -67,9 +67,10 @@ function templateFor(store: ErpStore, employee: Employee) {
 export function workOrderCloseLabel(store: ErpStore, workOrder: WorkOrder) {
   const product = store.products.find((row) => row.id === workOrder.productId)
   const parts = [`WO ${workOrder.id}`]
-  if (product?.name) parts.push(product.name)
+  if (workOrder.description) parts.push(workOrder.description)
+  else if (product?.name) parts.push(product.name)
   else if (product?.brand) parts.push(product.brand)
-  if (workOrder.targetLitres) parts.push(`${workOrder.targetLitres} L`)
+  if (workOrder.targetLitres) parts.push(`${workOrder.targetLitres} ${workOrder.uom || 'L'}`)
   if (workOrder.status) parts.push(workOrder.status)
   return parts.join(' · ')
 }

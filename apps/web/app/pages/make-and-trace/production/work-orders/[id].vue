@@ -10,7 +10,7 @@ const definition = computed(() => data.definitions.find((d) => d.id === wo.value
 
 <template>
   <div v-if="wo" class="space-y-6">
-    <DomainPageHeader :entity-label="wo.id" :title="wo.id" :subtitle="`${wo.product} · ${wo.targetLitres} L target`">
+    <DomainPageHeader :entity-label="wo.id" :title="wo.description || wo.id" :subtitle="`${wo.product} · ${wo.targetLitres} ${wo.measure || measureLabel(wo.uom) || 'litres'} target`">
       <template #actions>
         <NuxtLink to="/make-and-trace/production/execute"><UiButton>Execute</UiButton></NuxtLink>
       </template>

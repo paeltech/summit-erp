@@ -4,6 +4,24 @@ import { assertCan } from '../../domain/permissions'
 import { bomCostMix, productionOutput, productionOutputByProductOverTime } from '../../domain/charts'
 import { inRange, parseDashboardFilters } from '../../domain/filters'
 import { workOrderDate } from '../../domain/dates'
+import { listCreateableProducts } from '../../domain/work-orders'
+import { resolveItemUom } from '../../domain/measure'
+
+function measureLabel(uom?: string | null) {
+  const key = String(uom || '')
+    .trim()
+    .toLowerCase()
+  if (!key) return ''
+  if (key === 'l' || key === 'lt' || key === 'ltr' || key === 'litre' || key === 'litres' || key === 'liter' || key === 'liters') {
+    return 'litres'
+  }
+  if (key === 'ea' || key === 'each' || key === 'count' || key === 'pc' || key === 'pcs' || key === 'unit' || key === 'units') {
+    return 'count'
+  }
+  if (key === 'kg' || key === 'kilogram' || key === 'kilograms') return 'kg'
+  if (key === 'case' || key === 'cases' || key === 'cs') return 'cases'
+  return String(uom).trim()
+}
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -24,28 +42,39 @@ export default defineEventHandler(async (event) => {
     ],
     outputChart: productionOutput({ ...store, workOrders }),
     outputByProductOverTime: productionOutputByProductOverTime(store, { range: filters.range }),
-    workOrders: workOrders.map((w) => ({
-      ...w,
-      date: workOrderDate(store, w.id),
-      product: productName(w.productId),
-      inputCount: w.inputs?.length || 0,
-      outputCount: w.outputs?.length || 0,
-      inputs: (w.inputs || []).map((i) => ({
-        ...i,
-        product: productName(i.productId),
-      })),
-      outputs: (w.outputs || []).map((o) => ({
-        ...o,
-        product: productName(o.productId),
-      })),
-      inputsSummary: (w.inputs || [])
-        .map((i) => `${productName(i.productId)} ${i.actualQty ?? i.plannedQty} ${i.uom}`)
-        .join(' · '),
-      outputsSummary: (w.outputs || [])
-        .map((o) => `${productName(o.productId)} ${o.actualQty ?? o.plannedQty} ${o.uom}`)
-        .join(' · '),
-      href: `/make-and-trace/production/work-orders/${w.id}`,
-    })),
+    workOrders: workOrders.map((w) => {
+      const product = store.products.find((p) => p.id === w.productId)
+      const uom = w.uom || w.outputs?.find((row) => row.productId === w.productId)?.uom || resolveItemUom(store, w.productId) || 'L'
+      return {
+        ...w,
+        date: workOrderDate(store, w.id),
+        product: productName(w.productId),
+        description: w.description || product?.name || productName(w.productId),
+        sku: product?.sku,
+        brand: product?.brand,
+        vintage: product?.vintage,
+        origin: product?.origin,
+        uom,
+        measure: measureLabel(uom),
+        inputCount: w.inputs?.length || 0,
+        outputCount: w.outputs?.length || 0,
+        inputs: (w.inputs || []).map((i) => ({
+          ...i,
+          product: productName(i.productId),
+        })),
+        outputs: (w.outputs || []).map((o) => ({
+          ...o,
+          product: productName(o.productId),
+        })),
+        inputsSummary: (w.inputs || [])
+          .map((i) => `${productName(i.productId)} ${i.actualQty ?? i.plannedQty} ${i.uom}`)
+          .join(' · '),
+        outputsSummary: (w.outputs || [])
+          .map((o) => `${productName(o.productId)} ${o.actualQty ?? o.plannedQty} ${o.uom}`)
+          .join(' · '),
+        href: `/make-and-trace/production/work-orders/${w.id}`,
+      }
+    }),
     definitions: store.workDefinitions.map((d) => ({
       ...d,
       product: productName(d.productId),
@@ -69,5 +98,6 @@ export default defineEventHandler(async (event) => {
       bomCostChart: bomCostMix(store, d.id),
     })),
     tanks: store.tanks.filter((t) => t.contentsL > 0),
+    createableProducts: listCreateableProducts(store),
   }
 })
